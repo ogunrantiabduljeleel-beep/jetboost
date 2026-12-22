@@ -2,7 +2,6 @@
 services:
   - type: web
     name: jetboost
-    region: frankfurt
     runtime: node
     plan: free
     buildCommand: npm install --include=dev && npm run build && npm run db:push

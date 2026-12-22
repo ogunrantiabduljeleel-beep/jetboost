@@ -19,10 +19,11 @@ export default function App() {
   const View = VIEWS[view][1];
   return (
     <Ctx.Provider value={{ me, refresh, toast, go, saved, toggleSave }}>
-      <header><div className="logo"><Mark />Jet<i>Boost</i></div>
+      <header><div className="logo"><Mark /><span>Jet<i>Boost</i></span></div>
         <nav aria-label="Main">{Object.entries(VIEWS).map(([k, [label]]) => <button key={k} aria-current={view === k} onClick={() => go(k)}>{label}</button>)}</nav>
         <div>{me.user && <><span className="meta">{me.user.email}</span> <button className="btn alt" onClick={async () => { await api('/auth/logout', { method: 'POST' }); await refresh(); }}>Sign out</button></>}</div></header>
       <main key={view} className="in"><View /></main>
+      <footer className="foot"><div><b>JetBoost</b> · Discover and promote local businesses</div><div><a href="/privacy.html">Privacy</a> <a href="/data-deletion.html">Data deletion</a></div></footer>
       {msg && <div className="toast" role="status">{msg}</div>}
     </Ctx.Provider>);
 }

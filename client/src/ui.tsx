@@ -1,7 +1,7 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 export const hue = (s: string) => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
 export function Mark() {
-  return (<svg className="mark" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="jg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#2a2f8f" /><stop offset=".6" stopColor="#6a2fa0" /><stop offset="1" stopColor="#d6336c" /></linearGradient></defs>
+  return (<svg className="mark" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="jg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#1b2160" /><stop offset="1" stopColor="#2f3aa8" /></linearGradient></defs>
     <rect width="48" height="48" rx="13" fill="url(#jg)" /><path className="t" d="M9 33l7-3" stroke="#ffb400" strokeWidth="2.6" strokeLinecap="round" fill="none" /><path className="t t2" d="M12 39l7-3" stroke="#ffb400" strokeWidth="2.6" strokeLinecap="round" fill="none" />
     <path className="jet" d="M37 11 12 22.5l9.5 3.5L25 36z" fill="#fff" /></svg>);
 }
