@@ -1,0 +1,3 @@
+{"name":"jetboost","version":"2.0.0","private":true,"description":"Business discovery, social integration and ad management platform","workspaces":["client","server"],
+"scripts":{"dev":"concurrently -n api,web -c blue,magenta \"npm -w server run dev\" \"npm -w client run dev\"","build":"npm -w client run build","start":"npm -w server run start","db:push":"npm -w server run db:push","test":"npm -w server test","typecheck":"npm -w server run typecheck && npm -w client run typecheck"},
+"devDependencies":{"concurrently":"^9.1.0"},"engines":{"node":">=20"}}

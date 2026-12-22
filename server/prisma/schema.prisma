@@ -1,0 +1,100 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id          Int          @id @default(autoincrement())
+  email       String       @unique
+  pass        String
+  createdAt   DateTime     @default(now())
+  business    Business?
+  connections Connection[]
+  favourites  Favourite[]
+}
+
+model Business {
+  id         Int         @id @default(autoincrement())
+  userId     Int         @unique
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name       String
+  category   String
+  city       String
+  about      String      @default("")
+  logo       String      @default("")
+  whatsapp   String      @default("")
+  demo       Boolean     @default(false)
+  createdAt  DateTime    @default(now())
+  products   Product[]
+  ads        Ad[]
+  events     Event[]
+  favourites Favourite[]
+}
+
+model Product {
+  id          Int      @id @default(autoincrement())
+  businessId  Int
+  business    Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  name        String
+  price       String   @default("")
+  description String   @default("")
+}
+
+model Ad {
+  id         Int      @id @default(autoincrement())
+  businessId Int
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  headline   String
+  body       String   @default("")
+  category   String
+  city       String
+  budget     Float    @default(0)
+  status     String   @default("active")
+  createdAt  DateTime @default(now())
+  events     Event[]
+}
+
+model Event {
+  id         Int      @id @default(autoincrement())
+  adId       Int?
+  ad         Ad?      @relation(fields: [adId], references: [id], onDelete: Cascade)
+  businessId Int
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  type       String
+  createdAt  DateTime @default(now())
+
+  @@index([adId, type])
+  @@index([businessId, type])
+}
+
+model Favourite {
+  userId     Int
+  businessId Int
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@id([userId, businessId])
+}
+
+model Connection {
+  id           Int       @id @default(autoincrement())
+  userId       Int
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider     String
+  accessToken  String
+  refreshToken String?
+  expiresAt    DateTime?
+  accountId    String    @default("")
+  meta         Json?
+
+  @@unique([userId, provider])
+}
+
+model Setting {
+  key   String @id
+  value String
+}
