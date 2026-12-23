@@ -144,3 +144,17 @@ h1 .rot{color:#e6c878;font-style:italic}
 .switch{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 18px}.switch label{margin:0;font-weight:600}.switch select{min-width:220px}
 .st{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;padding:2px 9px;border-radius:99px;background:var(--line);color:var(--mute);margin-right:6px}
 .st.active{background:color-mix(in srgb,#1f6b43 16%,var(--card));color:#1f6b43}.st.draft{background:color-mix(in srgb,var(--sun) 28%,var(--card));color:var(--goldtext)}
+
+/* ---- phones ---- */
+@media(max-width:700px){
+  header{padding:10px 16px;gap:8px 12px}
+  nav{order:3;width:100%;flex-wrap:nowrap;overflow-x:auto;padding-bottom:5px;scrollbar-width:none;-webkit-overflow-scrolling:touch}nav::-webkit-scrollbar{display:none}
+  nav button{flex:none;padding:7px 12px}.ind{bottom:0}
+  header .meta{display:none}
+  main{padding:18px 16px 32px}
+  .hero{padding:26px 20px 20px;border-radius:18px}
+  h1{font-size:clamp(30px,9vw,40px)}
+  h1 .rot{display:block;min-width:0}
+  .eyebrow{letter-spacing:.09em;font-size:11px;border-radius:14px}
+  .hero .sub{font-size:16px}
+}
