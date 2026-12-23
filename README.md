@@ -27,7 +27,7 @@ The API runs on port 3000 and the Vite client on 5173, which forwards `/api` and
 `prisma db push` is fine for the first deployment. Once you have real customers, switch to `prisma migrate` so schema changes never risk data. Render's free plan sleeps when idle, so the first request after a pause can be slow. Demo data is disabled when `NODE_ENV=production`.
 
 ## What is in it
-- Vendors: register, upload a logo, add products, connect accounts, create targeted ads (category and city), pause or resume them, see impressions, clicks, enquiries, profile views and saves.
+- Vendors: manage up to 10 businesses per account, save ads as drafts and publish later, upload a logo, add products, connect accounts, create targeted ads (category and city), pause or resume them, see impressions, clicks, enquiries, profile views and saves.
 - Visitors: search and filter, view products and social content, save favourites, message on WhatsApp.
 - YouTube: channel name, subscribers and latest videos. Instagram, TikTok: recent posts and videos. Facebook: posts from a Page the vendor selects. Pinterest: boards and pins.
 - Meta Marketing API: pick an ad account and Page, list campaigns, 30-day insights, pause or resume, launch a full campaign (campaign, ad set, creative, ad), all created PAUSED.

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { api } from './api'; import { useApp } from './ctx'; import AuthForm from './AuthForm'; import { CountUp } from './ui';
+import { api } from './api'; import { useApp } from './ctx'; import AuthForm from './AuthForm'; import { CountUp } from './ui'; import BizSwitch from './BizSwitch';
 const Table = ({ head, rows }: { head: string[]; rows: any[][] }) => <table><thead><tr>{head.map(h => <th key={h}>{h}</th>)}</tr></thead><tbody>{rows.length ? rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j}>{c}</td>)}</tr>) : <tr><td colSpan={head.length} className="meta">Nothing to show.</td></tr>}</tbody></table>;
 export default function Insights() {
   const { me, toast } = useApp(); const [d, setD] = useState<any>(null), [on, setOn] = useState<Record<string, boolean>>({}), [m, setM] = useState<any>({ acc: [], pages: [] }), [g, setG] = useState<any[]>([]);
@@ -26,7 +26,7 @@ export default function Insights() {
       : <Table head={['Campaign', 'Impressions', 'Clicks', 'Reach', 'Spend']} rows={rows.map((c: any) => [c.campaign_name, c.impressions, c.clicks, c.reach, c.spend])} />; };
   const showGoogle = async () => { const j = await api('/marketing/google/report?customer=' + encodeURIComponent(gc));
     return <Table head={['Campaign', 'Status', 'Impressions', 'Clicks', 'Cost', '']} rows={(j.results || []).map((x: any) => [x.campaign.name, x.campaign.status, x.metrics.impressions || 0, x.metrics.clicks || 0, (Number(x.metrics.costMicros || 0) / 1e6).toFixed(2), <button className="btn alt" onClick={act(async () => { await api('/marketing/google/status', { method: 'POST', body: { customer: gc, campaignId: x.campaign.id, status: x.campaign.status === 'ENABLED' ? 'PAUSED' : 'ENABLED' } }); toast('Updated'); return showGoogle(); })}>{x.campaign.status === 'ENABLED' ? 'Pause' : 'Enable'}</button>])} />; };
-  return (<><h1>How your ads are doing</h1>
+  return (<><h1>How your ads are doing</h1><BizSwitch />
     <div className="kpis">{kp.map(([l, v]) => <div className="kpi" key={l}><b>{v}</b>{l}</div>)}</div>
     <div className="tw"><Table head={['Ad', 'Target', 'Status', 'Impr.', 'Clicks', 'Enquiries']} rows={d.ads.map((a: any) => [a.headline, `${a.category}, ${a.city}`, a.status, <>{a.impressions}<i className="bar2"><s style={{ width: Math.round(a.impressions / mx * 100) + '%' }} /></i></>, a.clicks, a.enquiries])} /></div>
     <h2 style={{ marginTop: 28 }}>Platform campaigns</h2><p className="sub">Create and manage campaigns on the ad accounts you connected. New campaigns are created paused, so nothing spends until you resume them.</p>

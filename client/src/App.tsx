@@ -4,12 +4,14 @@ import Discover from './Discover'; import Saved from './Saved'; import Studio fr
 const VIEWS: Record<string, [string, () => JSX.Element | null]> = { discover: ['Discover', Discover], saved: ['Saved', Saved], studio: ['Vendor studio', Studio], insights: ['Insights', Insights] };
 const read = () => (location.hash.slice(1) in VIEWS ? location.hash.slice(1) : 'discover');
 export default function App() {
-  const [me, setMe] = useState<Me>({ user: null, business: null }), [view, setView] = useState(read()), [msg, setMsg] = useState(''), [saved, setSaved] = useState<Set<number>>(new Set()), t = useRef(0);
+  const [me, setMe] = useState<Me>({ user: null, business: null, businesses: [] }), [view, setView] = useState(read()), [msg, setMsg] = useState(''), [saved, setSaved] = useState<Set<number>>(new Set()), t = useRef(0);
   const toast = useCallback((m: string) => { setMsg(m); clearTimeout(t.current); t.current = window.setTimeout(() => setMsg(''), 2600); }, []);
   const refresh = useCallback(async () => {
-    const m = await api<Me>('/me'); setMe(m);
+    const m = await api<any>('/me'), list: any[] = m.businesses || [], stored = Number(localStorage.getItem('jb_biz')), cur = list.find(b => b.id === stored) || list[0] || null;
+    if (cur) localStorage.setItem('jb_biz', String(cur.id)); setMe({ user: m.user, businesses: list, business: cur });
     setSaved(m.user ? new Set((await api<any[]>('/favourites').catch(() => [])).map(b => b.id)) : new Set());
   }, []);
+  const selectBusiness = useCallback((id: number) => { localStorage.setItem('jb_biz', String(id)); setMe(m => ({ ...m, business: m.businesses.find(b => b.id === id) || m.business })); }, []);
   const go = useCallback((v: string) => { location.hash = v; setView(v); }, []);
   const toggleSave = useCallback(async (id: number) => {
     const on = !saved.has(id);
@@ -21,11 +23,11 @@ export default function App() {
   useEffect(() => { const h = () => setSc(window.scrollY > 8); h(); window.addEventListener('scroll', h, { passive: true }); return () => window.removeEventListener('scroll', h); }, []);
   const View = VIEWS[view][1];
   return (
-    <Ctx.Provider value={{ me, refresh, toast, go, saved, toggleSave }}>
+    <Ctx.Provider value={{ me, refresh, toast, go, saved, toggleSave, selectBusiness }}>
       <div key={view} className="route-bar" /><header className={sc ? 'scrolled' : ''}><div className="logo"><Mark /><span>Jet<i>Boost</i></span></div>
         <nav aria-label="Main" ref={navRef}>{Object.entries(VIEWS).map(([k, [label]]) => <button key={k} aria-current={view === k} onClick={() => go(k)}>{label}</button>)}<span className="ind" style={{ transform: `translateX(${ind.x}px)`, width: ind.w }} /></nav>
         <div>{me.user && <><span className="meta">{me.user.email}</span> <button className="btn alt" onClick={async () => { await api('/auth/logout', { method: 'POST' }); await refresh(); }}>Sign out</button></>}</div></header>
-      <main key={view} className="in"><View /></main>
+      <main key={view} className="in"><View key={me.business?.id ?? 0} /></main>
       <footer className="foot"><div><b>JetBoost</b> · Discover and promote local businesses</div><div><a href="/privacy.html">Privacy</a> <a href="/data-deletion.html">Data deletion</a></div></footer>
       {msg && <div className="toast" role="status">{msg}</div>}
     </Ctx.Provider>);

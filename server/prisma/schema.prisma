@@ -12,14 +12,14 @@ model User {
   email       String       @unique
   pass        String
   createdAt   DateTime     @default(now())
-  business    Business?
+  businesses  Business[]
   connections Connection[]
   favourites  Favourite[]
 }
 
 model Business {
   id         Int         @id @default(autoincrement())
-  userId     Int         @unique
+  userId     Int
   user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
   name       String
   category   String
@@ -33,6 +33,8 @@ model Business {
   ads        Ad[]
   events     Event[]
   favourites Favourite[]
+
+  @@index([userId])
 }
 
 model Product {

@@ -139,3 +139,8 @@ h1 .rot{color:#e6c878;font-style:italic}
 .step .n{font-family:"Playfair Display",Georgia,serif;background:var(--brand);color:var(--on)}
 .cta{background:linear-gradient(120deg,#080d20,#16224f);color:#f1ecde;border-color:rgba(214,178,94,.4)}.cta p{color:#b9bdd2}.cta .btn{background:var(--sun);border-color:var(--sun);color:#0a1126}
 .foot{max-width:none;margin:46px 0 0;padding:26px max(22px,calc((100% - 1120px)/2 + 22px));background:#080d20;color:#aeb3c9;border-top:1px solid rgba(214,178,94,.45)}.foot b{color:#e6c878;font-family:"Playfair Display",Georgia,serif}.foot a{color:#e6c878}
+
+/* ---- business switcher and ad status ---- */
+.switch{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 18px}.switch label{margin:0;font-weight:600}.switch select{min-width:220px}
+.st{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;padding:2px 9px;border-radius:99px;background:var(--line);color:var(--mute);margin-right:6px}
+.st.active{background:color-mix(in srgb,#1f6b43 16%,var(--card));color:#1f6b43}.st.draft{background:color-mix(in srgb,var(--sun) 28%,var(--card));color:var(--goldtext)}
