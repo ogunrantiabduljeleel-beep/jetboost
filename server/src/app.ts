@@ -4,7 +4,7 @@ import crypto from 'node:crypto'; import path from 'node:path'; import fs from '
 import { prisma } from './db'; import * as I from './integrations'; import * as seed from './seed'; import SECRET from './secret';
 export const app = express();
 app.set('trust proxy', 1);
-app.use(express.json({ limit: '1mb' })); app.use(cookie());
+app.use(express.json({ limit: '2mb' })); app.use(cookie());
 app.use((q, r, n) => { r.set({ 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'same-origin' }); n(); });
 app.param('id', (q, r, n, v) => /^\d+$/.test(v) ? n() : r.status(404).json({ error: 'Not found' }));
 const A = (f: (q: any, r: any) => any) => async (q: any, r: any) => { try { await f(q, r); } catch (e: any) { if (!e.status) console.error(e); r.status(e.status || 500).json({ error: e.status ? e.message : 'Something went wrong' }); } };
@@ -118,3 +118,9 @@ app.use('/api', (q, r) => r.status(404).json({ error: 'Not found' }));
 // ---- serve the built React client (production)
 const dist = path.join(__dirname, '..', '..', 'client', 'dist');
 if (fs.existsSync(dist)) { app.use(express.static(dist)); app.get(/^\/(?!api|auth).*/, (q, r) => r.sendFile(path.join(dist, 'index.html'))); }
+// ---- errors from middleware (oversized or malformed requests) always answer in JSON
+app.use((e: any, q: any, r: any, n: any) => {
+  if (e.status === 413 || e.type === 'entity.too.large') return r.status(413).json({ error: 'That upload is too large. Use a smaller image.' });
+  if (e.type === 'entity.parse.failed') return r.status(400).json({ error: 'Bad request' });
+  console.error(e); r.status(500).json({ error: 'Something went wrong' });
+});

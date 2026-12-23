@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { api, CATS } from './api'; import { useApp } from './ctx'; import AuthForm from './AuthForm';
-const fileURL = (f?: File) => new Promise<string>(res => { if (!f) return res(''); const x = new FileReader(); x.onload = () => res(String(x.result)); x.readAsDataURL(f); });
+const fileURL = (f?: File) => new Promise<string>((res, rej) => { if (!f) return res(''); const img = new Image(), u = URL.createObjectURL(f);
+  img.onload = () => { const k = Math.min(1, 256 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u); res(c.toDataURL('image/webp', 0.85)); };
+  img.onerror = () => rej(new Error('That image could not be read. Try a PNG or JPEG.')); img.src = u; });
 export default function Studio() {
   const { me, refresh, toast, go } = useApp();
   const b = me.business, [form, setForm] = useState({ name: b?.name ?? '', category: b?.category ?? 'Fashion', city: b?.city ?? '', whatsapp: b?.whatsapp ?? '', about: b?.about ?? '' }), [file, setFile] = useState<File>();
@@ -26,7 +28,7 @@ export default function Studio() {
         <label htmlFor="bl">City</label><input id="bl" className="full" value={form.city} onChange={set('city')} required />
         <label htmlFor="bw">WhatsApp number with country code</label><input id="bw" className="full" inputMode="tel" placeholder="2348012345678" value={form.whatsapp} onChange={set('whatsapp')} />
         <label htmlFor="ba">About</label><textarea id="ba" rows={2} value={form.about} onChange={set('about')} />
-        <label htmlFor="bg">Logo (PNG, JPEG or WebP, up to 300 KB)</label><input id="bg" type="file" accept="image/png,image/jpeg,image/webp" className="full" onChange={e => setFile(e.target.files?.[0])} />
+        <label htmlFor="bg">Logo (any PNG, JPEG or WebP image; it is resized automatically)</label><input id="bg" type="file" accept="image/png,image/jpeg,image/webp" className="full" onChange={e => setFile(e.target.files?.[0])} />
         <button className="btn" style={{ marginTop: 12 }}>{b ? 'Save changes' : 'Register business'}</button></form>
       {b && <><h2 style={{ marginTop: 24 }}>Products and services</h2>
         <div className="chips">{prods.length ? prods.map(p => <button key={p.id} className="chip" title="Remove" onClick={run(() => api('/business/products/' + p.id, { method: 'DELETE' }))}>{p.name} {p.price} ✕</button>) : <span className="meta">None yet</span>}</div>

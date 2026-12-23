@@ -27,4 +27,5 @@ const ok=(c:any,m:string)=>{if(!c){console.error('FAIL',m);process.exit(1)}conso
  ok((await call('POST','/api/demo')).j.loaded===5&&(await call('GET','/api/businesses')).j.length===5,'5 demo businesses load');
  ok((await call('GET','/api/ads/feed')).j.length===5&&(await call('GET','/api/stats')).j.demo===5,'demo ads and stats');
  await call('DELETE','/api/demo');ok((await call('GET','/api/businesses')).j.length===0&&(await call('GET','/api/stats')).j.demo===0,'demo data removes cleanly');
+  ok((await call('POST','/api/business',{name:'x',category:'Fashion',city:'x',logo:'data:image/png;base64,'+'A'.repeat(3e6)})).s===413,'oversized upload returns a friendly JSON error');
  console.log('All checks passed');await T.done();srv.close();process.exit(0)})();
