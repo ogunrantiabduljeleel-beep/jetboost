@@ -9,9 +9,10 @@ export default function Card({ b, ad, i = 0 }: { b: any; ad?: any; i?: number })
     try { const [d, s] = await Promise.all([api('/businesses/' + b.id), api('/businesses/' + b.id + '/social')]); setDetail({ d, s }); } catch (e: any) { toast(e.message); }
   }
   async function wa() { try { const j = await api('/whatsapp/' + b.id + (ad ? '?adId=' + ad.id : '')); window.open(j.url, '_blank', 'noopener'); } catch (e: any) { toast(e.message); } }
-  const glow = (e: PointerEvent<HTMLElement>) => { const r = e.currentTarget.getBoundingClientRect(); e.currentTarget.style.setProperty('--mx', e.clientX - r.left + 'px'); e.currentTarget.style.setProperty('--my', e.clientY - r.top + 'px'); };
+  const glow = (e: PointerEvent<HTMLElement>) => { const el = e.currentTarget, r = el.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; el.style.setProperty('--mx', x + 'px'); el.style.setProperty('--my', y + 'px'); el.style.setProperty('--tx', ((x / r.width - 0.5) * 5).toFixed(2) + 'deg'); el.style.setProperty('--ty', ((y / r.height - 0.5) * -5).toFixed(2) + 'deg'); };
+  const reset = (e: PointerEvent<HTMLElement>) => { e.currentTarget.style.setProperty('--tx', '0deg'); e.currentTarget.style.setProperty('--ty', '0deg'); };
   return (
-    <article className={`card rv seen${ad ? ' ad' : ''}`} style={{ '--i': i } as CSSProperties} onPointerMove={glow}>
+    <article className={`card reveal${ad ? ' ad' : ''}`} style={{ '--i': i } as CSSProperties} onPointerMove={glow} onPointerLeave={reset}>
       {ad ? <span className="tag">Sponsored</span> : b.demo ? <span className="tag demo">Demo</span> : null}
       <div className="top"><Logo b={b} /><div><h3>{b.name}</h3><div className="meta">{b.category} in {b.city}</div></div></div>
       <div>{ad ? <><b>{ad.headline}</b><br />{ad.body}</> : b.about}</div>

@@ -1,9 +1,9 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 export const hue = (s: string) => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
 export function Mark() {
-  return (<svg className="mark" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="jg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#1b2160" /><stop offset="1" stopColor="#2f3aa8" /></linearGradient></defs>
-    <rect width="48" height="48" rx="13" fill="url(#jg)" /><path className="t" d="M9 33l7-3" stroke="#ffb400" strokeWidth="2.6" strokeLinecap="round" fill="none" /><path className="t t2" d="M12 39l7-3" stroke="#ffb400" strokeWidth="2.6" strokeLinecap="round" fill="none" />
-    <path className="jet" d="M37 11 12 22.5l9.5 3.5L25 36z" fill="#fff" /></svg>);
+  return (<svg className="mark" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="jg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#0b1530" /><stop offset="1" stopColor="#1d2d62" /></linearGradient></defs>
+    <rect width="48" height="48" rx="13" fill="url(#jg)" /><path className="t" d="M9 33l7-3" stroke="#e6c872" strokeWidth="2.6" strokeLinecap="round" fill="none" /><path className="t t2" d="M12 39l7-3" stroke="#e6c872" strokeWidth="2.6" strokeLinecap="round" fill="none" />
+    <path className="jet" d="M37 11 12 22.5l9.5 3.5L25 36z" fill="#e6c872" /></svg>);
 }
 export function Logo({ b }: { b: any }) {
   return b.logo ? <img className="logoimg" src={b.logo} alt="" /> : <div className="logoimg" style={{ '--h': hue(b.name) } as CSSProperties}>{(b.name || '?')[0]}</div>;
@@ -19,3 +19,17 @@ export function CountUp({ n }: { n: number }) {
   return <>{v.toLocaleString()}</>;
 }
 export const Skeleton = () => <div className="grid">{[0, 1, 2].map(i => <div key={i} className="sk" />)}</div>;
+
+export function useReveal(dep: unknown) {
+  useEffect(() => {
+    const els = document.querySelectorAll('.reveal:not(.shown)');
+    if (!('IntersectionObserver' in window)) { els.forEach(e => e.classList.add('shown')); return; }
+    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('shown'); io.unobserve(e.target); } }), { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
+    els.forEach(e => io.observe(e)); return () => io.disconnect();
+  }, [dep]);
+}
+export function Rotator({ words }: { words: string[] }) {
+  const [i, setI] = useState(0);
+  useEffect(() => { if (matchMedia('(prefers-reduced-motion: reduce)').matches) return; const t = setInterval(() => setI(x => (x + 1) % words.length), 2600); return () => clearInterval(t); }, [words]);
+  return <span className="rot"><span key={i} className="rot-w">{words[i]}</span></span>;
+}
