@@ -129,6 +129,17 @@ app.get('/healthz', A(async (q, r) => { await prisma.$queryRaw`SELECT 1`; r.json
 app.use('/api', (q, r) => r.status(404).json({ error: 'Not found' }));
 // ---- serve the built React client (production)
 const dist = path.join(__dirname, '..', '..', 'client', 'dist');
+const indexFile = path.join(dist, 'index.html'), esc = (v: string) => String(v).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' } as any)[m]);
+app.get('/b/:id', A(async (q, r) => {
+  let html = fs.existsSync(indexFile) ? fs.readFileSync(indexFile, 'utf8') : '<!DOCTYPE html><html><head><meta charset="utf-8"><title>JetBoost</title></head><body><div id="root"></div></body></html>';
+  const b = await prisma.business.findUnique({ where: { id: +q.params.id }, select: { name: true, category: true, city: true, about: true } });
+  if (b) {
+    const title = `${b.name} · JetBoost`, desc = `${b.category} in ${b.city}. ${b.about}`.slice(0, 180), url = `${q.protocol}://${q.get('host')}/b/${q.params.id}`;
+    const tags = `<meta name="description" content="${esc(desc)}"><meta property="og:type" content="website"><meta property="og:site_name" content="JetBoost"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${esc(url)}"><meta name="twitter:card" content="summary">`;
+    html = html.replace(/<title>.*?<\/title>/, () => `<title>${esc(title)}</title>`).replace('</head>', () => tags + '</head>');
+  }
+  r.type('html').send(html);
+}));
 if (fs.existsSync(dist)) { app.use(express.static(dist)); app.get(/^\/(?!api|auth).*/, (q, r) => r.sendFile(path.join(dist, 'index.html'))); }
 // ---- errors from middleware (oversized or malformed requests) always answer in JSON
 app.use((e: any, q: any, r: any, n: any) => {

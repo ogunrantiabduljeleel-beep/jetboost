@@ -30,6 +30,7 @@ const ok=(c:any,m:string)=>{if(!c){console.error('FAIL',m);process.exit(1)}conso
  ok((await call('GET','/api/ads/feed?category=Food&city=Abuja')).j.length===0,'drafts are not shown to visitors');
  ok((await call('PATCH','/api/ads/'+dr.j.id,{status:'active'})).s===400,'a draft without a headline cannot be published');
  ok((await call('PATCH','/api/ads/'+dr.j.id,{headline:'Opening soon',status:'active'})).s===200&&(await call('GET','/api/ads/feed?category=Food&city=Abuja')).j.length===1,'a completed draft publishes and appears');
+ const page=await fetch(base+'/b/'+b2.id).then(r=>r.text());ok(page.includes('og:title" content="Second Shop')&&page.includes('<div id="root">'),'shareable business page carries link-preview tags');
  ok((await call('DELETE','/api/business/'+b2.id)).s===200&&(await call('GET','/api/me')).j.businesses.length===1,'a business can be deleted');H.bid=0;
  ok((await call('DELETE','/api/account')).s===200&&(await call('GET','/api/me')).j.user===null,'account deletion removes the user');
  ok((await call('POST','/api/demo')).j.loaded===5&&(await call('GET','/api/businesses')).j.length===5,'5 demo businesses load');

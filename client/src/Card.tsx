@@ -14,7 +14,7 @@ export default function Card({ b, ad, i = 0 }: { b: any; ad?: any; i?: number })
   return (
     <article className={`card reveal${ad ? ' ad' : ''}`} style={{ '--i': i } as CSSProperties} onPointerMove={glow} onPointerLeave={reset}>
       {ad ? <span className="tag">Sponsored</span> : b.demo ? <span className="tag demo">Demo</span> : null}
-      <div className="top"><Logo b={b} /><div><h3>{b.name}</h3><div className="meta">{b.category} in {b.city}</div></div></div>
+      <div className="top"><Logo b={b} /><div><h3><a className="biz-link" href={`/b/${b.id}`}>{b.name}</a></h3><div className="meta">{b.category} in {b.city}</div></div></div>
       <div>{ad ? <><b>{ad.headline}</b><br />{ad.body}</> : b.about}</div>
       {open && <div className="detail">
         {!detail ? 'Loading…' : <>

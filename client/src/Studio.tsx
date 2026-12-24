@@ -33,6 +33,7 @@ export default function Studio() {
     <BizSwitch onAdd={() => setCreating(true)} />
     {creating && <p className="meta">Adding a new business. <button className="chip" onClick={() => setCreating(false)}>Cancel</button></p>}
     <div className="two"><section><h2>{b ? 'Your business' : 'New business'}</h2>
+      {b && <div className="linkbox"><span className="meta">Your public page</span><code>{location.origin}/b/{b.id}</code><button type="button" className="btn alt" onClick={async () => { try { await navigator.clipboard.writeText(`${location.origin}/b/${b.id}`); toast('Link copied. Share it anywhere.'); } catch { toast('Copy it by hand'); } }}>Copy link</button><a className="btn alt" href={`/b/${b.id}`} target="_blank" rel="noopener noreferrer">Open</a></div>}
       <form onSubmit={saveBiz}>
         <label htmlFor="bn">Business name</label><input id="bn" className="full" value={form.name} onChange={set('name')} required />
         <label htmlFor="bc">Category</label><select id="bc" className="full" value={form.category} onChange={set('category')}>{CATS.map(c => <option key={c}>{c}</option>)}</select>
