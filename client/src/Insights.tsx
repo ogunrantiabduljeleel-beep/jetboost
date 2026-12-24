@@ -1,6 +1,12 @@
 import { useEffect, useState } from 'react';
 import { api } from './api'; import { useApp } from './ctx'; import AuthForm from './AuthForm'; import { CountUp } from './ui'; import BizSwitch from './BizSwitch';
 const Table = ({ head, rows }: { head: string[]; rows: any[][] }) => <table><thead><tr>{head.map(h => <th key={h}>{h}</th>)}</tr></thead><tbody>{rows.length ? rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j}>{c}</td>)}</tr>) : <tr><td colSpan={head.length} className="meta">Nothing to show.</td></tr>}</tbody></table>;
+function Trend({ daily }: { daily: any[] }) {
+  const mx = Math.max(1, ...daily.map(x => x.impressions));
+  return (<><div className="sec"><h2>Last 14 days</h2><span className="meta"><i className="lg ti" /> Impressions <i className="lg tc" /> Clicks</span></div>
+    <div className="trend" role="img" aria-label="Impressions and clicks over the last 14 days">{daily.map((x, i) => <div className="tcol" key={x.date} title={`${x.date}: ${x.impressions} impressions, ${x.clicks} clicks, ${x.enquiries} enquiries`}>
+      <div className="tbars"><i className="ti" style={{ height: `${Math.max(x.impressions ? 3 : 0, x.impressions / mx * 100)}%`, animationDelay: `${i * 40}ms` }} /><i className="tc" style={{ height: `${Math.max(x.clicks ? 3 : 0, x.clicks / mx * 100)}%`, animationDelay: `${i * 40 + 120}ms` }} /></div><span>{x.date.slice(8)}</span></div>)}</div></>);
+}
 export default function Insights() {
   const { me, toast } = useApp(); const [d, setD] = useState<any>(null), [on, setOn] = useState<Record<string, boolean>>({}), [m, setM] = useState<any>({ acc: [], pages: [] }), [g, setG] = useState<any[]>([]);
   const [ma, setMa] = useState(''), [gc, setGc] = useState(''), [out, setOut] = useState<any>(null), [mf, setMf] = useState({ pageId: '', name: 'JetBoost campaign', headline: '', message: '', link: '', dailyBudget: '5', country: 'NG' }), [gf, setGf] = useState({ name: 'JetBoost campaign', dailyBudget: '5' });
@@ -28,6 +34,8 @@ export default function Insights() {
     return <Table head={['Campaign', 'Status', 'Impressions', 'Clicks', 'Cost', '']} rows={(j.results || []).map((x: any) => [x.campaign.name, x.campaign.status, x.metrics.impressions || 0, x.metrics.clicks || 0, (Number(x.metrics.costMicros || 0) / 1e6).toFixed(2), <button className="btn alt" onClick={act(async () => { await api('/marketing/google/status', { method: 'POST', body: { customer: gc, campaignId: x.campaign.id, status: x.campaign.status === 'ENABLED' ? 'PAUSED' : 'ENABLED' } }); toast('Updated'); return showGoogle(); })}>{x.campaign.status === 'ENABLED' ? 'Pause' : 'Enable'}</button>])} />; };
   return (<><h1>How your ads are doing</h1><BizSwitch />
     <div className="kpis">{kp.map(([l, v]) => <div className="kpi" key={l}><b>{v}</b>{l}</div>)}</div>
+    {d.daily && <Trend daily={d.daily} />}
+    <div className="sec"><h2>Your ads</h2></div>
     <div className="tw"><Table head={['Ad', 'Target', 'Status', 'Impr.', 'Clicks', 'Enquiries']} rows={d.ads.map((a: any) => [a.headline, `${a.category}, ${a.city}`, a.status, <>{a.impressions}<i className="bar2"><s style={{ width: Math.round(a.impressions / mx * 100) + '%' }} /></i></>, a.clicks, a.enquiries])} /></div>
     <h2 style={{ marginTop: 28 }}>Platform campaigns</h2><p className="sub">Create and manage campaigns on the ad accounts you connected. New campaigns are created paused, so nothing spends until you resume them.</p>
     <div className="two">

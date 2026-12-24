@@ -23,6 +23,8 @@ const ok=(c:any,m:string)=>{if(!c){console.error('FAIL',m);process.exit(1)}conso
  ok((await call('GET','/api/marketing/meta/accounts')).s===400&&(await call('GET','/api/marketing/google/accounts')).s===400,'ad account pickers require connection');
  ok((await call('POST','/api/marketing/meta/launch',{account:'1',pageId:'p',name:'x',link:'http://x',dailyBudget:5})).s===400,'meta launch rejects non-https link');
  ok((await call('GET','/healthz')).s===200,'health check');
+ const a2=(await call('GET','/api/analytics')).j;ok(a2.daily.length===14&&a2.daily[13].impressions>=1,'14-day trend counts today');
+ const rb=await fetch(base+'/robots.txt').then(r=>r.text()),sm=await fetch(base+'/sitemap.xml').then(r=>r.text());ok(rb.includes('Sitemap:')&&sm.includes('/b/'),'robots.txt and sitemap.xml are served');
  const b2=(await call('POST','/api/business',{name:'Second Shop',category:'Food',city:'Abuja'})).j;ok(b2.id>1,'a second business can be created');
  ok((await call('GET','/api/me')).j.businesses.length===2,'both businesses are listed');
  H.bid=b2.id;ok((await call('GET','/api/analytics')).j.ads.length===0,'analytics are separate for each business');

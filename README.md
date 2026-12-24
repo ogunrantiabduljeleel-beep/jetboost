@@ -18,6 +18,9 @@ Business discovery, social media showcase and ad management for small businesses
 
 The API runs on port 3000 and the Vite client on 5173, which forwards `/api` and `/auth` to the API. On first run in development, 5 demo Nigerian businesses are loaded. Remove them with the **Remove demo data** button on Discover, or `npm run seed:remove -w server`. To make demo businesses open WhatsApp chats with you, set `DEMO_WHATSAPP` in `server/.env` before the first run.
 
+## Using your own domain
+See `DOMAIN_CHECKLIST.md` for the exact steps once you buy one.
+
 ## Deploy: Neon + Render (+ Vercel)
 1. **Neon:** create a project and copy the connection string (ends with `?sslmode=require`). If you hit a `channel_binding` error, delete `&channel_binding=require` from it.
 2. **Render:** push to GitHub, then New, Blueprint (reads `render.yaml`). Set `DATABASE_URL` to the Neon string and `BASE_URL` to your public address. The build runs `prisma db push` to create the tables. `SESSION_SECRET` is generated for you; keep it safe, because it also encrypts stored social tokens. This single service serves both the API and the React app, so it works on its own.

@@ -4,6 +4,9 @@ import crypto from 'node:crypto'; import path from 'node:path'; import fs from '
 import { prisma } from './db'; import * as I from './integrations'; import * as seed from './seed'; import SECRET from './secret';
 export const app = express();
 app.set('trust proxy', 1);
+// Once you own a domain, set CANONICAL_HOST (for example jetboost.com) and the old onrender.com address redirects to it.
+const canon = process.env.CANONICAL_HOST;
+app.use((q, r, n) => { if (canon && q.hostname !== canon && q.path !== '/healthz') return r.redirect(301, `https://${canon}${q.originalUrl}`); n(); });
 app.use(express.json({ limit: '2mb' })); app.use(cookie());
 app.use((q, r, n) => { r.set({ 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'same-origin' }); n(); });
 app.param('id', (q, r, n, v) => /^\d+$/.test(v) ? n() : r.status(404).json({ error: 'Not found' }));
@@ -75,7 +78,11 @@ app.get('/api/whatsapp/:id', A(async (q, r) => { const b = await prisma.business
 app.get('/api/analytics', need, A(async (q, r) => { const b = (await mine(q)) || bad('Register your business first');
   const [ads, g, saves] = await Promise.all([prisma.ad.findMany({ where: { businessId: b.id }, orderBy: { id: 'desc' } }), prisma.event.groupBy({ by: ['adId', 'type'], where: { businessId: b.id }, _count: { _all: true } }), prisma.favourite.count({ where: { businessId: b.id } })]);
   const n = (adId: number | null, t: string) => g.find(x => x.adId === adId && x.type === t)?._count._all ?? 0, tot = (t: string) => g.filter(x => x.type === t).reduce((s, x) => s + x._count._all, 0);
-  r.json({ ads: ads.map(a => ({ id: a.id, headline: a.headline, body: a.body, category: a.category, city: a.city, budget: a.budget, status: a.status, impressions: n(a.id, 'impression'), clicks: n(a.id, 'click'), enquiries: n(a.id, 'enquiry') })), totals: { views: tot('view'), enquiries: tot('enquiry'), saves } }); }));
+  const since = new Date(Date.now() - 13 * 864e5); since.setUTCHours(0, 0, 0, 0);
+  const evs = await prisma.event.findMany({ where: { businessId: b.id, createdAt: { gte: since }, type: { in: ['impression', 'click', 'enquiry'] } }, select: { createdAt: true, type: true }, take: 100000 });
+  const daily = Array.from({ length: 14 }, (_, i) => ({ date: new Date(since.getTime() + i * 864e5).toISOString().slice(0, 10), impressions: 0, clicks: 0, enquiries: 0 }));
+  for (const e of evs) { const d = daily.find(x => x.date === e.createdAt.toISOString().slice(0, 10)); if (d) d[e.type === 'impression' ? 'impressions' : e.type === 'click' ? 'clicks' : 'enquiries']++; }
+  r.json({ daily, ads: ads.map(a => ({ id: a.id, headline: a.headline, body: a.body, category: a.category, city: a.city, budget: a.budget, status: a.status, impressions: n(a.id, 'impression'), clicks: n(a.id, 'click'), enquiries: n(a.id, 'enquiry') })), totals: { views: tot('view'), enquiries: tot('enquiry'), saves } }); }));
 // ---- favourites
 app.get('/api/favourites', need, A(async (q, r) => r.json((await prisma.favourite.findMany({ where: { userId: q.uid }, include: { business: { select: PUB } } })).map(f => f.business))));
 app.post('/api/favourites/:id', need, A(async (q, r) => { if (!(await prisma.business.findUnique({ where: { id: +q.params.id }, select: { id: true } }))) bad('Business not found', 404); await prisma.favourite.createMany({ data: [{ userId: q.uid, businessId: +q.params.id }], skipDuplicates: true }); r.json({ ok: true }); }));
@@ -129,6 +136,9 @@ app.get('/healthz', A(async (q, r) => { await prisma.$queryRaw`SELECT 1`; r.json
 app.use('/api', (q, r) => r.status(404).json({ error: 'Not found' }));
 // ---- serve the built React client (production)
 const dist = path.join(__dirname, '..', '..', 'client', 'dist');
+app.get('/robots.txt', (q, r) => r.type('text/plain').send(`User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /auth/\nSitemap: ${q.protocol}://${q.get('host')}/sitemap.xml\n`));
+app.get('/sitemap.xml', A(async (q, r) => { const base = `${q.protocol}://${q.get('host')}`, bs = await prisma.business.findMany({ where: { demo: false }, select: { id: true }, orderBy: { id: 'asc' }, take: 5000 });
+  r.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${base}/</loc></url>${bs.map(b => `<url><loc>${base}/b/${b.id}</loc></url>`).join('')}</urlset>`); }));
 const indexFile = path.join(dist, 'index.html'), esc = (v: string) => String(v).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' } as any)[m]);
 app.get('/b/:id', A(async (q, r) => {
   let html = fs.existsSync(indexFile) ? fs.readFileSync(indexFile, 'utf8') : '<!DOCTYPE html><html><head><meta charset="utf-8"><title>JetBoost</title></head><body><div id="root"></div></body></html>';

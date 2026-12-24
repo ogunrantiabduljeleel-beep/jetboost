@@ -176,3 +176,13 @@ h1 .rot{color:#e6c878;font-style:italic}
 .linkbox>span{flex:1 1 100%}
 .linkbox code{flex:1 1 100%;min-width:0;padding:8px 10px;border-radius:8px;background:color-mix(in srgb,var(--brand) 7%,var(--card));font-size:13px;line-height:1.4;overflow-wrap:anywhere;word-break:break-all}
 .linkbox .btn{flex:0 0 auto}
+
+/* ---- 14-day trend chart ---- */
+.trend{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;padding:16px 14px 8px;background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:6px}
+.tcol{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11px;color:var(--mute)}
+.tbars{height:110px;width:100%;display:flex;align-items:flex-end;justify-content:center;gap:2px}
+.tbars i{display:block;width:44%;max-width:16px;border-radius:4px 4px 0 0;transform-origin:bottom;animation:growy .8s cubic-bezier(.2,.8,.2,1) both}
+.ti{background:color-mix(in srgb,var(--brand) 32%,var(--card))}.tc{background:var(--sun)}
+.lg{display:inline-block;width:9px;height:9px;border-radius:3px;margin:0 3px 0 10px;vertical-align:-1px;animation:none}
+@keyframes growy{from{transform:scaleY(0)}}
+@media(max-width:700px){.trend{gap:3px;padding:14px 8px 6px}.tcol span:not(:nth-child(2n)){visibility:hidden}}
