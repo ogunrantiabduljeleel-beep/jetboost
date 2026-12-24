@@ -170,3 +170,9 @@ h1 .rot{color:#e6c878;font-style:italic}
 .biz-link{color:inherit;text-decoration:none}.biz-link:hover{color:var(--goldtext)}
 .linkbox{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:10px 12px;margin:0 0 14px;border:1px dashed var(--line);border-radius:12px;background:var(--card)}
 .linkbox code{flex:1;min-width:0;overflow-wrap:anywhere;font-size:13px;color:var(--ink)}
+
+/* ---- public link box: label, address and buttons on their own lines ---- */
+.linkbox{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}
+.linkbox>span{flex:1 1 100%}
+.linkbox code{flex:1 1 100%;min-width:0;padding:8px 10px;border-radius:8px;background:color-mix(in srgb,var(--brand) 7%,var(--card));font-size:13px;line-height:1.4;overflow-wrap:anywhere;word-break:break-all}
+.linkbox .btn{flex:0 0 auto}
