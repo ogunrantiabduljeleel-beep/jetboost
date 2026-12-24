@@ -28,11 +28,13 @@ model Business {
   logo       String      @default("")
   whatsapp   String      @default("")
   demo       Boolean     @default(false)
+  hidden     Boolean     @default(false)
   createdAt  DateTime    @default(now())
   products   Product[]
   ads        Ad[]
   events     Event[]
   favourites Favourite[]
+  reports    Report[]
 
   @@index([userId])
 }
@@ -99,4 +101,17 @@ model Connection {
 model Setting {
   key   String @id
   value String
+}
+
+model Report {
+  id         Int      @id @default(autoincrement())
+  businessId Int
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  reason     String
+  details    String   @default("")
+  contact    String   @default("")
+  status     String   @default("open")
+  createdAt  DateTime @default(now())
+
+  @@index([status])
 }

@@ -31,6 +31,7 @@ export default function Studio() {
   const editing = ads.find(a => a.id === ad.id);
   return (<><h1>Promote your business</h1>
     <BizSwitch onAdd={() => setCreating(true)} />
+    {b?.hidden && <p className="warn">This business is currently hidden from the public by an administrator.</p>}
     {creating && <p className="meta">Adding a new business. <button className="chip" onClick={() => setCreating(false)}>Cancel</button></p>}
     <div className="two"><section><h2>{b ? 'Your business' : 'New business'}</h2>
       {b && <div className="linkbox"><span className="meta">Your public page</span><code>{location.origin}/b/{b.id}</code><button type="button" className="btn alt" onClick={async () => { try { await navigator.clipboard.writeText(`${location.origin}/b/${b.id}`); toast('Link copied. Share it anywhere.'); } catch { toast('Copy it by hand'); } }}>Copy link</button><a className="btn alt" href={`/b/${b.id}`} target="_blank" rel="noopener noreferrer">Open</a></div>}

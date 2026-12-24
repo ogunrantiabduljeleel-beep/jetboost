@@ -186,3 +186,7 @@ h1 .rot{color:#e6c878;font-style:italic}
 .lg{display:inline-block;width:9px;height:9px;border-radius:3px;margin:0 3px 0 10px;vertical-align:-1px;animation:none}
 @keyframes growy{from{transform:scaleY(0)}}
 @media(max-width:700px){.trend{gap:3px;padding:14px 8px 6px}.tcol span:not(:nth-child(2n)){visibility:hidden}}
+
+/* ---- moderation ---- */
+.warn{padding:10px 14px;border-radius:10px;border:1px solid var(--sun);background:color-mix(in srgb,var(--sun) 14%,var(--card));margin:0 0 14px}
+.linkbtn{background:none;border:0;padding:0;font:inherit;color:var(--mute);text-decoration:underline;cursor:pointer}.linkbtn:hover{color:var(--ink)}

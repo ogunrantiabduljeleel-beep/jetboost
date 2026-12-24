@@ -1,7 +1,7 @@
 // Starts the API on an isolated schema and exercises the core flow. Run: npm test
 import { setupTestDb } from './helpers';
 (async()=>{
-const T=await setupTestDb('test_smoke');const {app}=await import('../src/app');const srv=app.listen(0);const base=`http://localhost:${(srv.address() as any).port}`;let ck='';const H:any={};
+process.env.ADMIN_EMAIL='a@b.co';const T=await setupTestDb('test_smoke');const {app}=await import('../src/app');const srv=app.listen(0);const base=`http://localhost:${(srv.address() as any).port}`;let ck='';const H:any={};
 const call=async(m:string,p:string,b?:any)=>{const r=await fetch(base+p,{method:m,headers:{'Content-Type':'application/json',cookie:ck,...(H.bid?{'x-business-id':String(H.bid)}:{})},body:b&&JSON.stringify(b)});const s=r.headers.get('set-cookie');if(s)ck=s.split(';')[0];return{s:r.status,j:await r.json().catch(()=>({}))}};
 const ok=(c:any,m:string)=>{if(!c){console.error('FAIL',m);process.exit(1)}console.log('ok  ',m)};
 
@@ -23,6 +23,15 @@ const ok=(c:any,m:string)=>{if(!c){console.error('FAIL',m);process.exit(1)}conso
  ok((await call('GET','/api/marketing/meta/accounts')).s===400&&(await call('GET','/api/marketing/google/accounts')).s===400,'ad account pickers require connection');
  ok((await call('POST','/api/marketing/meta/launch',{account:'1',pageId:'p',name:'x',link:'http://x',dailyBudget:5})).s===400,'meta launch rejects non-https link');
  ok((await call('GET','/healthz')).s===200,'health check');
+ const bid1=(await call('GET','/api/me')).j.businesses[0].id;
+ ok((await call('GET','/api/me')).j.isAdmin===true,'the admin email is recognised');
+ ok((await call('POST','/api/reports',{businessId:bid1,reason:'bogus'})).s===400,'a report needs a valid reason');
+ ok((await call('POST','/api/reports',{businessId:bid1,reason:'spam',details:'test'})).s===200,'a visitor can report a business');
+ const rp=(await call('GET','/api/admin/reports')).j;ok(rp.length===1&&rp[0].business.id===bid1,'the admin sees the report');
+ ok((await call('POST','/api/admin/reports/'+rp[0].id,{action:'hide'})).s===200&&(await call('GET','/api/businesses/'+bid1)).s===404,'hiding removes a business from public view');
+ ok((await call('GET','/api/businesses')).j.every((x:any)=>x.id!==bid1)&&(await call('GET','/api/ads/feed')).j.every((x:any)=>x.business_id!==bid1),'a hidden business is not listed or advertised');
+ ok((await call('POST','/api/admin/businesses/'+bid1,{action:'unhide'})).s===200&&(await call('GET','/api/businesses/'+bid1)).s===200,'unhiding restores it');
+ ok((await fetch(base+'/api/admin/reports')).status===401,'admin routes need a sign-in');
  const a2=(await call('GET','/api/analytics')).j;ok(a2.daily.length===14&&a2.daily[13].impressions>=1,'14-day trend counts today');
  const rb=await fetch(base+'/robots.txt').then(r=>r.text()),sm=await fetch(base+'/sitemap.xml').then(r=>r.text());ok(rb.includes('Sitemap:')&&sm.includes('/b/'),'robots.txt and sitemap.xml are served');
  const b2=(await call('POST','/api/business',{name:'Second Shop',category:'Food',city:'Abuja'})).j;ok(b2.id>1,'a second business can be created');

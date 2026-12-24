@@ -20,6 +20,10 @@ const need = (q: any, r: any, n: any) => { q.uid = who(q); q.uid ? n() : r.statu
 const hash = (p: string) => { const s = crypto.randomBytes(16).toString('hex'); return s + ':' + crypto.scryptSync(p, s, 32).toString('hex'); };
 const check = (p: string, h: string) => { try { const [s, x] = h.split(':'); return crypto.timingSafeEqual(Buffer.from(x, 'hex'), crypto.scryptSync(p, s, 32)); } catch { return false; } };
 const login = (r: any, uid: number) => r.cookie('sb', mk(uid), { httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', maxAge: 7 * 864e5 });
+// ---- admin (set ADMIN_EMAIL to the email of the account that moderates the site)
+const isAdminUser = async (uid: number) => { const e = (process.env.ADMIN_EMAIL || '').trim().toLowerCase(); if (!e) return false; const u = await prisma.user.findUnique({ where: { id: uid }, select: { email: true } }); return !!u && u.email.toLowerCase() === e; };
+const adminOnly = async (q: any, r: any, n: any) => { try { q.uid = who(q); if (!q.uid) return r.status(401).json({ error: 'Sign in required' }); if (!(await isAdminUser(q.uid))) return r.status(403).json({ error: 'Admins only' }); n(); } catch (e) { n(e); } };
+const hits = new Map<string, number[]>(); const limited = (ip: string) => { const now = Date.now(), a = (hits.get(ip) || []).filter(t => t > now - 36e5); a.push(now); hits.set(ip, a); return a.length > 5; };
 app.post('/api/auth/register', A(async (q, r) => { const { email, password } = q.body || {};
   if (!/^\S+@\S+\.\S+$/.test(email || '')) bad('Enter a valid email'); if ((password || '').length < 8) bad('Password must be at least 8 characters');
   try { const u = await prisma.user.create({ data: { email: email.toLowerCase(), pass: hash(password) } }); login(r, u.id); r.json({ id: u.id, email }); }
@@ -30,7 +34,7 @@ app.post('/api/auth/logout', (q, r) => { r.clearCookie('sb'); r.json({ ok: true 
 // The business being worked on is chosen by the client (X-Business-Id header); it must belong to the signed-in user.
 const mine = async (q: any) => { const id = Number(q.headers['x-business-id']); return (id && await prisma.business.findFirst({ where: { id, userId: q.uid } })) || prisma.business.findFirst({ where: { userId: q.uid }, orderBy: { id: 'asc' } }); };
 app.get('/api/me', A(async (q, r) => { const uid = who(q); if (!uid) return r.json({ user: null, businesses: [] });
-  r.json({ user: await prisma.user.findUnique({ where: { id: uid }, select: { id: true, email: true } }), businesses: await prisma.business.findMany({ where: { userId: uid }, orderBy: { id: 'asc' } }) }); }));
+  r.json({ user: await prisma.user.findUnique({ where: { id: uid }, select: { id: true, email: true } }), businesses: await prisma.business.findMany({ where: { userId: uid }, orderBy: { id: 'asc' } }), isAdmin: await isAdminUser(uid) }); }));
 // ---- businesses
 const CATS = ['Fashion', 'Food', 'Beauty', 'Crafts', 'Tech', 'Services', 'Other'];
 const PUB = { id: true, name: true, category: true, city: true, about: true, logo: true, demo: true };
@@ -39,8 +43,8 @@ function fields(b: any) { const o = { name: String(b.name || '').trim(), categor
   if (o.logo && !/^(https:\/\/|data:image\/(png|jpeg|webp);base64,)/.test(o.logo)) bad('Logo must be an https URL or a PNG/JPEG/WebP upload'); if (o.logo.length > 400000) bad('Logo is too large (max about 300 KB)'); return o; }
 app.get('/api/categories', (q, r) => r.json(CATS));
 app.get('/api/businesses', A(async (q, r) => { const { q: s = '', category = '', city = '' } = q.query as any, ci = (v: string) => ({ contains: v, mode: 'insensitive' as const });
-  r.json(await prisma.business.findMany({ where: { ...(category && { category }), ...(city && { city: { equals: city, mode: 'insensitive' } }), ...(s && { OR: [{ name: ci(s) }, { about: ci(s) }, { products: { some: { name: ci(s) } } }] }) }, select: PUB, orderBy: { id: 'desc' }, take: 100 })); }));
-app.get('/api/businesses/:id', A(async (q, r) => { const b = await prisma.business.findUnique({ where: { id: +q.params.id }, select: { ...PUB, products: { orderBy: { id: 'asc' } } } }); if (!b) bad('Business not found', 404);
+  r.json(await prisma.business.findMany({ where: { hidden: false, ...(category && { category }), ...(city && { city: { equals: city, mode: 'insensitive' } }), ...(s && { OR: [{ name: ci(s) }, { about: ci(s) }, { products: { some: { name: ci(s) } } }] }) }, select: PUB, orderBy: { id: 'desc' }, take: 100 })); }));
+app.get('/api/businesses/:id', A(async (q, r) => { const b = await prisma.business.findUnique({ where: { id: +q.params.id }, select: { ...PUB, hidden: true, products: { orderBy: { id: 'asc' } } } }); if (!b || b.hidden) bad('Business not found', 404);
   await prisma.event.create({ data: { businessId: b!.id, type: 'view' } }); r.json(b); }));
 app.post('/api/business', need, A(async (q, r) => { const o = fields(q.body || {}), id = Number(q.body?.id);
   if (id) { const own = await prisma.business.findFirst({ where: { id, userId: q.uid } }); if (!own) bad('Business not found', 404); return r.json(await prisma.business.update({ where: { id }, data: { ...o, logo: o.logo || undefined } })); }
@@ -64,7 +68,7 @@ app.patch('/api/ads/:id', need, A(async (q, r) => { const b = (await mine(q)) ||
   await prisma.ad.update({ where: { id: ad.id }, data: d }); r.json({ ok: true }); }));
 app.delete('/api/ads/:id', need, A(async (q, r) => { const b = (await mine(q)) || bad('No business', 404); await prisma.ad.deleteMany({ where: { id: +q.params.id, businessId: b.id } }); r.json({ ok: true }); }));
 app.get('/api/ads/feed', A(async (q, r) => { const { category = '', city = '' } = q.query as any;
-  const rows = await prisma.ad.findMany({ where: { status: 'active', ...(category && { category }), ...(city && { city: { equals: city, mode: 'insensitive' } }) }, include: { business: { select: { id: true, name: true, logo: true, demo: true } } }, take: 60 });
+  const rows = await prisma.ad.findMany({ where: { status: 'active', business: { hidden: false }, ...(category && { category }), ...(city && { city: { equals: city, mode: 'insensitive' } }) }, include: { business: { select: { id: true, name: true, logo: true, demo: true } } }, take: 60 });
   const pick = rows.sort(() => Math.random() - 0.5).slice(0, 6);
   await prisma.event.createMany({ data: pick.map(a => ({ adId: a.id, businessId: a.businessId, type: 'impression' })) });
   r.json(pick.map(a => ({ id: a.id, headline: a.headline, body: a.body, category: a.category, city: a.city, business_id: a.business.id, name: a.business.name, logo: a.business.logo, demo: a.business.demo }))); }));
@@ -72,7 +76,7 @@ app.post('/api/events', A(async (q, r) => { const { adId, businessId, type } = q
   const ad = Number(adId) ? await prisma.ad.findUnique({ where: { id: Number(adId) } }) : null; const bid = ad ? ad.businessId : Number(businessId);
   if (!bid || !(await prisma.business.findUnique({ where: { id: bid }, select: { id: true } }))) bad('Unknown business');
   await prisma.event.create({ data: { adId: ad ? ad.id : null, businessId: bid, type } }); r.json({ ok: true }); }));
-app.get('/api/whatsapp/:id', A(async (q, r) => { const b = await prisma.business.findUnique({ where: { id: +q.params.id }, select: { id: true, name: true, whatsapp: true } }); if (!b || !b.whatsapp) bad('This business has not added a WhatsApp number yet', 404);
+app.get('/api/whatsapp/:id', A(async (q, r) => { const b = await prisma.business.findUnique({ where: { id: +q.params.id }, select: { id: true, name: true, whatsapp: true, hidden: true } }); if (!b || b.hidden || !b.whatsapp) bad('This business has not added a WhatsApp number yet', 404);
   await prisma.event.create({ data: { adId: Number(q.query.adId) || null, businessId: b!.id, type: 'enquiry' } });
   r.json({ url: `https://wa.me/${b!.whatsapp}?text=${encodeURIComponent('Hello ' + b!.name + ', I found you on JetBoost.')}` }); }));
 app.get('/api/analytics', need, A(async (q, r) => { const b = (await mine(q)) || bad('Register your business first');
@@ -84,7 +88,7 @@ app.get('/api/analytics', need, A(async (q, r) => { const b = (await mine(q)) ||
   for (const e of evs) { const d = daily.find(x => x.date === e.createdAt.toISOString().slice(0, 10)); if (d) d[e.type === 'impression' ? 'impressions' : e.type === 'click' ? 'clicks' : 'enquiries']++; }
   r.json({ daily, ads: ads.map(a => ({ id: a.id, headline: a.headline, body: a.body, category: a.category, city: a.city, budget: a.budget, status: a.status, impressions: n(a.id, 'impression'), clicks: n(a.id, 'click'), enquiries: n(a.id, 'enquiry') })), totals: { views: tot('view'), enquiries: tot('enquiry'), saves } }); }));
 // ---- favourites
-app.get('/api/favourites', need, A(async (q, r) => r.json((await prisma.favourite.findMany({ where: { userId: q.uid }, include: { business: { select: PUB } } })).map(f => f.business))));
+app.get('/api/favourites', need, A(async (q, r) => r.json((await prisma.favourite.findMany({ where: { userId: q.uid }, include: { business: { select: { ...PUB, hidden: true } } } })).map(f => f.business).filter(b => !b.hidden))));
 app.post('/api/favourites/:id', need, A(async (q, r) => { if (!(await prisma.business.findUnique({ where: { id: +q.params.id }, select: { id: true } }))) bad('Business not found', 404); await prisma.favourite.createMany({ data: [{ userId: q.uid, businessId: +q.params.id }], skipDuplicates: true }); r.json({ ok: true }); }));
 app.delete('/api/favourites/:id', need, A(async (q, r) => { await prisma.favourite.deleteMany({ where: { userId: q.uid, businessId: +q.params.id } }); r.json({ ok: true }); }));
 // ---- social OAuth
@@ -101,7 +105,7 @@ app.get('/auth/:p/callback', need, A(async (q, r) => { const p = q.params.p, [cp
 app.delete('/api/integrations/:p', need, A(async (q, r) => { await prisma.connection.deleteMany({ where: { userId: q.uid, provider: q.params.p } }); r.json({ ok: true }); }));
 app.get('/api/feed/:p', need, A(async (q, r) => { if (!I.PROV[q.params.p]?.feed) bad('Unknown feed', 404); r.json(await I.feed(q.uid, q.params.p)); }));
 const cache = new Map<string, { t: number; v: any }>(); // public feeds, 10 min
-app.get('/api/businesses/:id/social', A(async (q, r) => { const b = await prisma.business.findUnique({ where: { id: +q.params.id }, select: { userId: true } }); if (!b) bad('Business not found', 404);
+app.get('/api/businesses/:id/social', A(async (q, r) => { const b = await prisma.business.findUnique({ where: { id: +q.params.id }, select: { userId: true, hidden: true } }); if (!b || b.hidden) bad('Business not found', 404);
   const k = (await prisma.connection.findMany({ where: { userId: b!.userId }, select: { provider: true } })).map(x => x.provider).filter(p => I.PROV[p]?.feed), out: any = {};
   await Promise.all(k.map(async p => { const key = q.params.id + p, h = cache.get(key); if (h && h.t > Date.now() - 6e5) return out[p] = h.v;
     try { const v = await I.feed(b!.userId, p); cache.set(key, { t: Date.now(), v }); out[p] = v; } catch { out[p] = { error: 'Unavailable right now', items: [] }; } })); r.json(out); }));
@@ -125,9 +129,24 @@ app.get('/api/marketing/google/report', need, A(async (q, r) => r.json(await I.g
 app.post('/api/marketing/google/status', need, A(async (q, r) => { if (!['ENABLED', 'PAUSED'].includes(q.body.status)) bad('Invalid status'); r.json(await I.googleSetStatus(q.uid, req(q.body.customer, 'customer is required'), req(q.body.campaignId, 'campaignId is required'), q.body.status)); }));
 app.post('/api/marketing/google/campaigns', need, A(async (q, r) => { const b = q.body || {}; if (!b.customer || !String(b.name || '').trim()) bad('Account and name are required'); if (!(+b.dailyBudget > 0)) bad('Enter a daily budget');
   r.json(await I.googleCreateCampaign(q.uid, b.customer, { name: String(b.name).trim().slice(0, 100), dailyBudget: +b.dailyBudget })); }));
+// ---- reports and moderation
+app.post('/api/reports', A(async (q, r) => { const { businessId, reason, details = '', contact = '' } = q.body || {};
+  if (!['spam', 'fake', 'offensive', 'wrong', 'other'].includes(reason)) bad('Choose a reason');
+  if (limited(q.ip || 'x')) bad('Too many reports. Please try again later.', 429);
+  const b = await prisma.business.findUnique({ where: { id: Number(businessId) || 0 }, select: { id: true } }); if (!b) bad('Business not found', 404);
+  await prisma.report.create({ data: { businessId: b!.id, reason, details: String(details).slice(0, 500), contact: String(contact).slice(0, 120) } }); r.json({ ok: true }); }));
+app.get('/api/admin/reports', adminOnly, A(async (q, r) => r.json(await prisma.report.findMany({ where: { status: 'open' }, orderBy: { id: 'desc' }, take: 100, include: { business: { select: { id: true, name: true, city: true, hidden: true } } } }))));
+app.post('/api/admin/reports/:id', adminOnly, A(async (q, r) => { const rep = await prisma.report.findUnique({ where: { id: +q.params.id } }); if (!rep) bad('Report not found', 404); const a = q.body?.action;
+  if (a === 'dismiss') await prisma.report.update({ where: { id: rep!.id }, data: { status: 'dismissed' } });
+  else if (a === 'hide') await prisma.$transaction([prisma.business.update({ where: { id: rep!.businessId }, data: { hidden: true } }), prisma.report.updateMany({ where: { businessId: rep!.businessId, status: 'open' }, data: { status: 'actioned' } })]);
+  else bad('Invalid action'); cache.clear(); r.json({ ok: true }); }));
+app.get('/api/admin/businesses', adminOnly, A(async (q, r) => r.json(await prisma.business.findMany({ orderBy: { id: 'desc' }, take: 200, select: { ...PUB, hidden: true, user: { select: { email: true } }, _count: { select: { reports: { where: { status: 'open' } } } } } }))));
+app.post('/api/admin/businesses/:id', adminOnly, A(async (q, r) => { const id = +q.params.id, a = q.body?.action;
+  if (a === 'hide' || a === 'unhide') await prisma.business.update({ where: { id }, data: { hidden: a === 'hide' } });
+  else if (a === 'delete') await prisma.business.delete({ where: { id } }); else bad('Invalid action'); cache.clear(); r.json({ ok: true }); }));
 // ---- account deletion (needed for Meta, Google and TikTok review): cascades to business, products, ads, events, saves, tokens
 app.delete('/api/account', need, A(async (q, r) => { await prisma.user.delete({ where: { id: q.uid } }); cache.clear(); r.clearCookie('sb'); r.json({ ok: true }); }));
-app.get('/api/stats', A(async (q, r) => { const [businesses, ads, cities, enquiries, demo] = await Promise.all([prisma.business.count(), prisma.ad.count({ where: { status: 'active' } }), prisma.business.findMany({ select: { city: true } }), prisma.event.count({ where: { type: 'enquiry' } }), prisma.business.count({ where: { demo: true } })]);
+app.get('/api/stats', A(async (q, r) => { const [businesses, ads, cities, enquiries, demo] = await Promise.all([prisma.business.count({ where: { hidden: false } }), prisma.ad.count({ where: { status: 'active' } }), prisma.business.findMany({ where: { hidden: false }, select: { city: true } }), prisma.event.count({ where: { type: 'enquiry' } }), prisma.business.count({ where: { demo: true } })]);
   r.json({ businesses, ads, cities: new Set(cities.map(c => c.city.toLowerCase())).size, enquiries, demo, demoAllowed: process.env.NODE_ENV !== 'production' }); }));
 const demoOK = (q: any, r: any, n: any) => process.env.NODE_ENV === 'production' ? r.status(403).json({ error: 'Demo data is disabled in production' }) : n();
 app.post('/api/demo', demoOK, A(async (q, r) => { cache.clear(); r.json({ loaded: await seed.load() }); }));
@@ -137,13 +156,13 @@ app.use('/api', (q, r) => r.status(404).json({ error: 'Not found' }));
 // ---- serve the built React client (production)
 const dist = path.join(__dirname, '..', '..', 'client', 'dist');
 app.get('/robots.txt', (q, r) => r.type('text/plain').send(`User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /auth/\nSitemap: ${q.protocol}://${q.get('host')}/sitemap.xml\n`));
-app.get('/sitemap.xml', A(async (q, r) => { const base = `${q.protocol}://${q.get('host')}`, bs = await prisma.business.findMany({ where: { demo: false }, select: { id: true }, orderBy: { id: 'asc' }, take: 5000 });
+app.get('/sitemap.xml', A(async (q, r) => { const base = `${q.protocol}://${q.get('host')}`, bs = await prisma.business.findMany({ where: { demo: false, hidden: false }, select: { id: true }, orderBy: { id: 'asc' }, take: 5000 });
   r.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${base}/</loc></url>${bs.map(b => `<url><loc>${base}/b/${b.id}</loc></url>`).join('')}</urlset>`); }));
 const indexFile = path.join(dist, 'index.html'), esc = (v: string) => String(v).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' } as any)[m]);
 app.get('/b/:id', A(async (q, r) => {
   let html = fs.existsSync(indexFile) ? fs.readFileSync(indexFile, 'utf8') : '<!DOCTYPE html><html><head><meta charset="utf-8"><title>JetBoost</title></head><body><div id="root"></div></body></html>';
-  const b = await prisma.business.findUnique({ where: { id: +q.params.id }, select: { name: true, category: true, city: true, about: true } });
-  if (b) {
+  const b = await prisma.business.findUnique({ where: { id: +q.params.id }, select: { name: true, category: true, city: true, about: true, hidden: true } });
+  if (b && !b.hidden) {
     const title = `${b.name} · JetBoost`, desc = `${b.category} in ${b.city}. ${b.about}`.slice(0, 180), url = `${q.protocol}://${q.get('host')}/b/${q.params.id}`;
     const tags = `<meta name="description" content="${esc(desc)}"><meta property="og:type" content="website"><meta property="og:site_name" content="JetBoost"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${esc(url)}"><meta name="twitter:card" content="summary">`;
     html = html.replace(/<title>.*?<\/title>/, () => `<title>${esc(title)}</title>`).replace('</head>', () => tags + '</head>');
