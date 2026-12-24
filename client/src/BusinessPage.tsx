@@ -26,7 +26,7 @@ export default function BusinessPage({ id }: { id: number }) {
       <div className="sec"><h2 style={{ textTransform: 'capitalize' }}>{p}{v.account ? ` · ${v.account.name}` : ''}</h2>{v.account?.subscribers && <span className="meta">{v.account.subscribers} subscribers</span>}</div>
       {v.error ? <p className="meta">{v.error}</p> : <>
         {!!v.collections?.length && <div className="chips" style={{ marginBottom: 8 }}>{v.collections.map((c: any) => <a className="chip" key={c.id} href={c.url} target="_blank" rel="noopener noreferrer">{c.name}</a>)}</div>}
-        <div className="feed big">{v.items.map((it: any) => <a key={it.id} href={it.url} target="_blank" rel="noopener noreferrer">{it.image ? <img src={it.image} alt={it.title} loading="lazy" /> : it.title}</a>)}</div></>}
+        {!v.items.length && <p className="meta">Nothing to show yet.</p>}<div className="feed big">{v.items.map((it: any) => <a key={it.id} href={it.url} target="_blank" rel="noopener noreferrer">{it.image ? <img src={it.image} alt={it.title} loading="lazy" /> : it.title}</a>)}</div></>}
     </div>)}
   </>);
 }

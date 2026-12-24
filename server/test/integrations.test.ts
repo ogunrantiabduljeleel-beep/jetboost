@@ -6,7 +6,7 @@ process.env.GOOGLE_ADS_DEVELOPER_TOKEN='dev';
 const calls:any[]=[];const R=(b:any)=>({ok:true,status:200,text:async()=>JSON.stringify(b)});
 (globalThis as any).fetch=async(url:any,o:any={})=>{const u=String(url),path=u.split('?')[0];calls.push({u,path,o});
  if(path.endsWith('youtube/v3/channels'))return R({items:[{id:'UC1',snippet:{title:'Adunni TV',thumbnails:{default:{url:'t'}}},statistics:{subscriberCount:'120',videoCount:'8'},contentDetails:{relatedPlaylists:{uploads:'UU1'}}}]});
- if(path.endsWith('playlistItems'))return R({items:[{id:'i1',snippet:{title:'Lookbook',thumbnails:{medium:{url:'m'}},resourceId:{videoId:'v1'}}}]});
+ if(path.endsWith('playlistItems'))return R({items:[{id:'i1',snippet:{title:'Lookbook',thumbnails:{medium:{url:'m'}},resourceId:{videoId:'v1'}},status:{privacyStatus:'public'}},{id:'i2',snippet:{title:'Secret',thumbnails:{},resourceId:{videoId:'v2'}},status:{privacyStatus:'private'}}]});
  if(path.endsWith('/v5/boards'))return R({items:[{id:'b1',name:'Wedding Looks!',owner:{username:'adunni'},media:{image_cover_url:'c'}}]});
  if(path.endsWith('/v5/pins'))return R({items:[{id:'p9',title:'Pin',media:{images:{'600x':{url:'pi'}}}}]});
  if(path.endsWith('/me/accounts'))return R({data:[{id:'p1',name:'Page One',access_token:'pt1'},{id:'p2',name:'Page Two',access_token:'pt2'}]});
@@ -28,7 +28,7 @@ const ok=(m:string)=>console.log('ok  ',m);
  const raw=(await db.connection.findFirst({where:{provider:'youtube'}}))!.accessToken;
  assert(raw.startsWith('enc:')&&!raw.includes('plain-token'));assert.equal(await I.token(U,'youtube'),'plain-token');ok('tokens encrypted at rest and decrypt correctly');
  // YouTube channel info
- let y=await I.feed(U,'youtube');assert.equal(y.account.name,'Adunni TV');assert.equal(y.account.subscribers,'120');assert.equal(y.items[0].url,'https://www.youtube.com/watch?v=v1');ok('YouTube returns channel info and videos');
+ let y=await I.feed(U,'youtube');assert.equal(y.account.name,'Adunni TV');assert.equal(y.account.subscribers,'120');assert.equal(y.items[0].url,'https://www.youtube.com/watch?v=v1');assert.equal(y.items.length,1);ok('YouTube returns channel info and videos');
  // Pinterest boards
  await I.save(U,'pinterest',{access_token:'pt',expires_in:5000});const pi=await I.feed(U,'pinterest');
  assert.equal(pi.collections[0].url,'https://www.pinterest.com/adunni/wedding-looks/');assert.equal(pi.items[0].id,'p9');ok('Pinterest returns boards (collections) and pins');

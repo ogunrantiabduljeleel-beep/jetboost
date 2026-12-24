@@ -56,10 +56,10 @@ const selPage=async(uid:number)=>{const c=await prisma.connection.findUnique({wh
 const FEEDS={
  async youtube(t){const H={Authorization:'Bearer '+t};
   const ch=(await get('https://www.googleapis.com/youtube/v3/channels?part=snippet,contentDetails,statistics&mine=true',H)).items?.[0];if(!ch)return {account:null,items:[]};
-  const pl=await get(`https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&maxResults=12&playlistId=${ch.contentDetails.relatedPlaylists.uploads}`,H);
+  const pl=await get(`https://www.googleapis.com/youtube/v3/playlistItems?part=snippet,status&maxResults=25&playlistId=${ch.contentDetails.relatedPlaylists.uploads}`,H);
   const s=ch.statistics||{};
   return {account:{name:ch.snippet.title,url:'https://www.youtube.com/channel/'+ch.id,thumbnail:ch.snippet.thumbnails?.default?.url,subscribers:s.hiddenSubscriberCount?null:s.subscriberCount,videos:s.videoCount},
-   items:(pl.items||[]).map(i=>({id:i.id,title:i.snippet.title,image:i.snippet.thumbnails?.medium?.url,url:'https://www.youtube.com/watch?v='+i.snippet.resourceId.videoId}))}},
+   items:(pl.items||[]).filter(i=>i.status?.privacyStatus==='public').slice(0,12).map(i=>({id:i.id,title:i.snippet.title,image:i.snippet.thumbnails?.medium?.url,url:'https://www.youtube.com/watch?v='+i.snippet.resourceId.videoId}))}},
  async instagram(t){const r=await get(`https://graph.instagram.com/me/media?fields=id,caption,media_type,media_url,thumbnail_url,permalink&limit=12&access_token=${t}`);
   return {account:null,items:(r.data||[]).map(m=>({id:m.id,title:(m.caption||'').slice(0,100),image:m.thumbnail_url||m.media_url,url:m.permalink}))}},
  async facebook(t,uid){const pages=await fbPages(t),sel=await selPage(uid),pg=pages.find(p=>p.id===sel)||pages[0];if(!pg)return {account:null,items:[]};
