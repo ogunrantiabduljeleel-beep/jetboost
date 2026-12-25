@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react';
-import { api, CATS } from '../lib/api'; import { useApp } from '../lib/ctx'; import Card from '../components/Card'; import { CountUp, Logo, Rotator, Skeleton, useReveal } from '../components/ui';
+import { api, CATS } from '../lib/api'; import { useApp } from '../lib/ctx'; import Card from '../components/Card'; import { CountUp, Logo, Rotator, Skeleton } from '../components/ui';
 const qs = (o: Record<string, string>) => new URLSearchParams(Object.entries(o).filter(([, v]) => v)).toString();
 const STEPS = [['Discover', 'Search local businesses by category and city.'], ['Save', 'Keep your favourites in one place and come back to them.'], ['Chat', 'Message vendors directly on WhatsApp to order or ask.']];
 export default function Discover() {
   const { toast, go, me } = useApp();
   const [f, setF] = useState({ q: '', category: '', city: '' }), [data, setData] = useState<any>(null), [tick, setTick] = useState(0);
-  useReveal(data);
   useEffect(() => {
     let live = true; const t = setTimeout(async () => {
       try { const [ads, list, st] = await Promise.all([api('/ads/feed?' + qs({ category: f.category, city: f.city })), api('/businesses?' + qs(f)), api('/stats')]); if (live) setData({ ads, list, st }); }

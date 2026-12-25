@@ -20,13 +20,14 @@ export function CountUp({ n }: { n: number }) {
 }
 export const Skeleton = () => <div className="grid">{[0, 1, 2].map(i => <div key={i} className="sk" />)}</div>;
 
-export function useReveal(dep: unknown) {
+// Fades in every .reveal element as it scrolls into view, on any page, including cards that appear after data loads.
+export function useRevealAll() {
   useEffect(() => {
-    const els = document.querySelectorAll('.reveal:not(.shown)');
-    if (!('IntersectionObserver' in window)) { els.forEach(e => e.classList.add('shown')); return; }
-    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('shown'); io.unobserve(e.target); } }), { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
-    els.forEach(e => io.observe(e)); return () => io.disconnect();
-  }, [dep]);
+    const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('shown'); io!.unobserve(e.target); } }), { threshold: 0.1, rootMargin: '0px 0px -4% 0px' }) : null;
+    const scan = () => document.querySelectorAll('.reveal:not(.shown)').forEach(el => io ? io.observe(el) : el.classList.add('shown'));
+    scan(); const mo = new MutationObserver(scan); mo.observe(document.getElementById('root')!, { childList: true, subtree: true });
+    return () => { mo.disconnect(); io?.disconnect(); };
+  }, []);
 }
 export function Rotator({ words }: { words: string[] }) {
   const [i, setI] = useState(0);

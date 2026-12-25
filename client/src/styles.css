@@ -309,3 +309,6 @@ h1 .rot{display:block;min-width:0}
 #root{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
 main{flex:1 0 auto;width:100%;padding-bottom:56px}
 .foot{margin:0;flex-shrink:0}
+
+/* ---- business logos are shown whole, not cropped ---- */
+img.logoimg{object-fit:contain;background:#fff;padding:3px}

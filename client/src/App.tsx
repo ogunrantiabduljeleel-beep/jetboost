@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { api } from './lib/api'; import { Ctx, type Me } from './lib/ctx'; import { Mark } from './components/ui';
+import { api } from './lib/api'; import { Ctx, type Me } from './lib/ctx'; import { Mark, useRevealAll } from './components/ui';
 import Admin from './pages/Admin'; import ResetPassword from './pages/ResetPassword'; import BusinessPage from './pages/BusinessPage'; import Discover from './pages/Discover'; import Saved from './pages/Saved'; import Studio from './pages/Studio'; import Insights from './pages/Insights';
 const VIEWS: Record<string, [string, () => JSX.Element | null]> = { discover: ['Discover', Discover], saved: ['Saved', Saved], studio: ['Vendor studio', Studio], insights: ['Insights', Insights], admin: ['Admin', Admin] };
 const read = () => (location.hash.slice(1) in VIEWS ? location.hash.slice(1) : 'discover');
@@ -24,6 +24,7 @@ export default function App() {
   useLayoutEffect(() => { const place = () => { const b = navRef.current?.querySelector<HTMLElement>('[aria-current=true]'); if (b) setInd({ x: b.offsetLeft, w: b.offsetWidth }); }; place(); window.addEventListener('resize', place); return () => window.removeEventListener('resize', place); }, [view, me.isAdmin]);
   useEffect(() => { const h = () => setSc(window.scrollY > 8); h(); window.addEventListener('scroll', h, { passive: true }); return () => window.removeEventListener('scroll', h); }, []);
   const bm = /^\/b\/(\d+)\/?$/.exec(location.pathname), bizId = bm ? +bm[1] : 0, rt = /^#reset=(.+)$/.exec(location.hash), View = VIEWS[view][1];
+  useRevealAll();
   return (
     <Ctx.Provider value={{ me, refresh, toast, go, saved, toggleSave, selectBusiness }}>
       <div key={view} className="route-bar" /><header className={sc ? 'scrolled' : ''}><div className="logo"><Mark /><span>Jet<i>Boost</i></span></div>
