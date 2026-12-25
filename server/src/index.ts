@@ -2,6 +2,7 @@ import { app } from './app'; import { prisma } from './db'; import * as seed fro
 const PORT = process.env.PORT || 3000;
 (async () => {
   await prisma.$queryRaw`SELECT 1`;
+  await prisma.$executeRaw`UPDATE "Connection" AS c SET "businessId" = (SELECT b.id FROM "Business" b WHERE b."userId" = c."userId" ORDER BY b.id LIMIT 1) WHERE c."businessId" IS NULL`;
   if (process.env.NODE_ENV !== 'production' && !(await prisma.setting.findUnique({ where: { key: 'demo_seeded' } }))) {
     await seed.load(); await prisma.setting.create({ data: { key: 'demo_seeded', value: '1' } });
     console.log('Loaded 5 demo businesses. Remove them from the Discover page when you are done testing.');

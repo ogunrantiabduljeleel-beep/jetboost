@@ -43,6 +43,14 @@ const ok=(c:any,m:string)=>{if(!c){console.error('FAIL',m);process.exit(1)}conso
  ok((await call('PATCH','/api/ads/'+dr.j.id,{headline:'Opening soon',status:'active'})).s===200&&(await call('GET','/api/ads/feed?category=Food&city=Abuja')).j.length===1,'a completed draft publishes and appears');
  const page=await fetch(base+'/b/'+b2.id).then(r=>r.text());ok(page.includes('og:title" content="Second Shop')&&page.includes('<div id="root">'),'shareable business page carries link-preview tags');
  ok((await call('DELETE','/api/business/'+b2.id)).s===200&&(await call('GET','/api/me')).j.businesses.length===1,'a business can be deleted');H.bid=0;
+ const mailer=await import('../src/mailer'),n0=mailer.outbox.length;
+ ok((await call('POST','/api/auth/forgot',{email:'nobody@example.com'})).s===200&&mailer.outbox.length===n0,'forgot password does not reveal unknown emails');
+ ok((await call('POST','/api/auth/forgot',{email:'a@b.co'})).s===200&&mailer.outbox.length===n0+1,'a reset email is sent to a known address');
+ const tok=/#reset=([\w-]+)/.exec(mailer.outbox[n0].text)![1];
+ ok((await call('POST','/api/auth/reset',{token:tok,password:'short'})).s===400,'reset rejects a weak password');
+ ok((await call('POST','/api/auth/reset',{token:tok,password:'brandnewpass1'})).s===200,'reset sets a new password');
+ ok((await call('POST','/api/auth/reset',{token:tok,password:'anotherpass2'})).s===400,'a reset link works only once');
+ ok((await call('POST','/api/auth/login',{email:'a@b.co',password:'brandnewpass1'})).s===200&&(await call('POST','/api/auth/login',{email:'a@b.co',password:'longenough1'})).s===401,'the new password works and the old one does not');
  ok((await call('DELETE','/api/account')).s===200&&(await call('GET','/api/me')).j.user===null,'account deletion removes the user');
  ok((await call('POST','/api/demo')).j.loaded===5&&(await call('GET','/api/businesses')).j.length===5,'5 demo businesses load');
  ok((await call('GET','/api/ads/feed')).j.length===5&&(await call('GET','/api/stats')).j.demo===5,'demo ads and stats');

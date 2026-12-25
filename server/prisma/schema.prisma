@@ -15,6 +15,7 @@ model User {
   businesses  Business[]
   connections Connection[]
   favourites  Favourite[]
+  passwordResets PasswordReset[]
 }
 
 model Business {
@@ -35,6 +36,7 @@ model Business {
   events     Event[]
   favourites Favourite[]
   reports    Report[]
+  connections Connection[]
 
   @@index([userId])
 }
@@ -88,6 +90,8 @@ model Connection {
   id           Int       @id @default(autoincrement())
   userId       Int
   user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  businessId   Int?
+  business     Business? @relation(fields: [businessId], references: [id], onDelete: Cascade)
   provider     String
   accessToken  String
   refreshToken String?
@@ -95,7 +99,7 @@ model Connection {
   accountId    String    @default("")
   meta         Json?
 
-  @@unique([userId, provider])
+  @@unique([businessId, provider])
 }
 
 model Setting {
@@ -114,4 +118,13 @@ model Report {
   createdAt  DateTime @default(now())
 
   @@index([status])
+}
+
+model PasswordReset {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
 }

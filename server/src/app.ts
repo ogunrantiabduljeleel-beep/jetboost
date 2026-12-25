@@ -1,7 +1,7 @@
 import express from 'express';
 import cookie from 'cookie-parser';
 import crypto from 'node:crypto'; import path from 'node:path'; import fs from 'node:fs';
-import { prisma } from './db'; import * as I from './integrations'; import * as seed from './seed'; import SECRET from './secret';
+import { prisma } from './db'; import { sendMail } from './mailer'; import * as I from './integrations'; import * as seed from './seed'; import SECRET from './secret';
 export const app = express();
 app.set('trust proxy', 1);
 // Once you own a domain, set CANONICAL_HOST (for example jetboost.com) and the old onrender.com address redirects to it.
@@ -32,9 +32,23 @@ app.post('/api/auth/login', A(async (q, r) => { const u = await prisma.user.find
   if (!u || !check(String(q.body.password || ''), u.pass)) bad('Email or password is incorrect', 401); login(r, u.id); r.json({ id: u.id, email: u.email }); }));
 app.post('/api/auth/logout', (q, r) => { r.clearCookie('sb'); r.json({ ok: true }); });
 // The business being worked on is chosen by the client (X-Business-Id header); it must belong to the signed-in user.
+app.post('/api/auth/forgot', A(async (q, r) => { const email = String(q.body?.email || '').trim().toLowerCase(); if (limited((q.ip || 'x') + ':f')) bad('Too many requests. Please try again later.', 429);
+  const u = email ? await prisma.user.findUnique({ where: { email } }) : null;
+  if (u && !u.email.endsWith('@demo.jetboost.invalid')) { const tk = crypto.randomBytes(32).toString('base64url');
+    await prisma.passwordReset.deleteMany({ where: { userId: u.id } }); await prisma.passwordReset.create({ data: { userId: u.id, tokenHash: sha(tk), expiresAt: new Date(Date.now() + 36e5) } });
+    const base = process.env.BASE_URL || `${q.protocol}://${q.get('host')}`;
+    await sendMail(u.email, 'Reset your JetBoost password', `Use this link within one hour to choose a new password:\n\n${base}/#reset=${tk}\n\nIf you did not ask for this, you can ignore this email.`).catch((e: any) => console.error('Mail failed:', e.message)); }
+  r.json({ ok: true }); }));
+app.post('/api/auth/reset', A(async (q, r) => { const { token, password } = q.body || {}; if ((password || '').length < 8) bad('Password must be at least 8 characters');
+  const pr = token ? await prisma.passwordReset.findUnique({ where: { tokenHash: sha(String(token)) } }) : null;
+  if (!pr || pr.expiresAt < new Date()) bad('This reset link is invalid or has expired. Request a new one.');
+  await prisma.$transaction([prisma.user.update({ where: { id: pr!.userId }, data: { pass: hash(password) } }), prisma.passwordReset.deleteMany({ where: { userId: pr!.userId } })]);
+  login(r, pr!.userId); r.json({ ok: true }); }));
+const sha = (v: string) => crypto.createHash('sha256').update(v).digest('hex');
 const mine = async (q: any) => { const id = Number(q.headers['x-business-id']); return (id && await prisma.business.findFirst({ where: { id, userId: q.uid } })) || prisma.business.findFirst({ where: { userId: q.uid }, orderBy: { id: 'asc' } }); };
 app.get('/api/me', A(async (q, r) => { const uid = who(q); if (!uid) return r.json({ user: null, businesses: [] });
   r.json({ user: await prisma.user.findUnique({ where: { id: uid }, select: { id: true, email: true } }), businesses: await prisma.business.findMany({ where: { userId: uid }, orderBy: { id: 'asc' } }), isAdmin: await isAdminUser(uid) }); }));
+const bizId = async (q: any) => ((await mine(q)) || bad('Register your business first')).id;
 // ---- businesses
 const CATS = ['Fashion', 'Food', 'Beauty', 'Crafts', 'Tech', 'Services', 'Other'];
 const PUB = { id: true, name: true, category: true, city: true, about: true, logo: true, demo: true };
@@ -92,43 +106,46 @@ app.get('/api/favourites', need, A(async (q, r) => r.json((await prisma.favourit
 app.post('/api/favourites/:id', need, A(async (q, r) => { if (!(await prisma.business.findUnique({ where: { id: +q.params.id }, select: { id: true } }))) bad('Business not found', 404); await prisma.favourite.createMany({ data: [{ userId: q.uid, businessId: +q.params.id }], skipDuplicates: true }); r.json({ ok: true }); }));
 app.delete('/api/favourites/:id', need, A(async (q, r) => { await prisma.favourite.deleteMany({ where: { userId: q.uid, businessId: +q.params.id } }); r.json({ ok: true }); }));
 // ---- social OAuth
-app.get('/api/integrations', need, A(async (q, r) => { const c = new Set((await prisma.connection.findMany({ where: { userId: q.uid }, select: { provider: true } })).map(x => x.provider));
+app.get('/api/integrations', need, A(async (q, r) => { const b = await mine(q);
+  const c = new Set(b ? (await prisma.connection.findMany({ where: { businessId: b.id }, select: { provider: true } })).map(x => x.provider) : []);
   r.json(Object.entries(I.PROV).map(([id, p]: any) => ({ id, label: p.label, feed: p.feed, configured: I.configured(id), connected: c.has(id) }))); }));
-app.get('/auth/:p/start', need, (q: any, r: any) => { const p = q.params.p; if (!I.PROV[p]) return r.status(404).send('Unknown provider');
-  if (!I.configured(p)) return r.status(400).send(`${I.PROV[p].label} credentials are missing in server/.env`);
+app.get('/auth/:p/start', need, A(async (q, r) => { const p = q.params.p; if (!I.PROV[p]) return r.status(404).send('Unknown provider');
+  const biz = await prisma.business.findFirst({ where: { id: Number(q.query.business) || 0, userId: q.uid } }); if (!biz) return r.status(400).send('Choose one of your businesses first');
+  if (!I.configured(p)) return r.status(400).send(`${I.PROV[p].label} is not set up on this server yet`);
   const state = crypto.randomBytes(16).toString('hex'), ver = crypto.randomBytes(32).toString('base64url');
-  r.cookie('oa', `${p}.${state}.${ver}`, { httpOnly: true, sameSite: 'lax', maxAge: 6e5 }); r.redirect(I.authUrl(p, state, ver)); });
-app.get('/auth/:p/callback', need, A(async (q, r) => { const p = q.params.p, [cp, st, ver] = (q.cookies.oa || '').split('.');
+  r.cookie('oa', `${p}.${state}.${ver}.${biz.id}`, { httpOnly: true, sameSite: 'lax', maxAge: 6e5 }); r.redirect(I.authUrl(p, state, ver)); }));
+app.get('/auth/:p/callback', need, A(async (q, r) => { const p = q.params.p, [cp, st, ver, bs] = (q.cookies.oa || '').split('.');
   if (!I.PROV[p] || cp !== p || st !== q.query.state) return r.status(400).send('Invalid OAuth state');
+  const biz = await prisma.business.findFirst({ where: { id: Number(bs) || 0, userId: q.uid } }); if (!biz) return r.status(400).send('Invalid OAuth state');
   if (q.query.error) return r.redirect('/#studio'); r.clearCookie('oa');
-  await I.save(q.uid, p, await I.exchange(p, q.query.code, I.PROV[p].pkce ? ver : undefined)); r.redirect('/#studio'); }));
-app.delete('/api/integrations/:p', need, A(async (q, r) => { await prisma.connection.deleteMany({ where: { userId: q.uid, provider: q.params.p } }); r.json({ ok: true }); }));
-app.get('/api/feed/:p', need, A(async (q, r) => { if (!I.PROV[q.params.p]?.feed) bad('Unknown feed', 404); r.json(await I.feed(q.uid, q.params.p)); }));
+  await I.save(q.uid, biz.id, p, await I.exchange(p, q.query.code, I.PROV[p].pkce ? ver : undefined)); cache.clear(); r.redirect('/#studio'); }));
+app.delete('/api/integrations/:p', need, A(async (q, r) => { const b = await mine(q); if (b) await prisma.connection.deleteMany({ where: { businessId: b.id, provider: q.params.p } }); cache.clear(); r.json({ ok: true }); }));
+app.get('/api/feed/:p', need, A(async (q, r) => { if (!I.PROV[q.params.p]?.feed) bad('Unknown feed', 404); r.json(await I.feed(await bizId(q), q.params.p)); }));
 const cache = new Map<string, { t: number; v: any }>(); // public feeds, 10 min
-app.get('/api/businesses/:id/social', A(async (q, r) => { const b = await prisma.business.findUnique({ where: { id: +q.params.id }, select: { userId: true, hidden: true } }); if (!b || b.hidden) bad('Business not found', 404);
-  const k = (await prisma.connection.findMany({ where: { userId: b!.userId }, select: { provider: true } })).map(x => x.provider).filter(p => I.PROV[p]?.feed), out: any = {};
-  await Promise.all(k.map(async p => { const key = q.params.id + p, h = cache.get(key); if (h && h.t > Date.now() - 6e5) return out[p] = h.v;
-    try { const v = await I.feed(b!.userId, p); cache.set(key, { t: Date.now(), v }); out[p] = v; } catch { out[p] = { error: 'Unavailable right now', items: [] }; } })); r.json(out); }));
+app.get('/api/businesses/:id/social', A(async (q, r) => { const id = +q.params.id, b = await prisma.business.findUnique({ where: { id }, select: { hidden: true } }); if (!b || b.hidden) bad('Business not found', 404);
+  const k = (await prisma.connection.findMany({ where: { businessId: id }, select: { provider: true } })).map(x => x.provider).filter(p => I.PROV[p]?.feed), out: any = {};
+  await Promise.all(k.map(async p => { const key = id + p, h = cache.get(key); if (h && h.t > Date.now() - 6e5) return out[p] = h.v;
+    try { const v = await I.feed(id, p); cache.set(key, { t: Date.now(), v }); out[p] = v; } catch { out[p] = { error: 'Unavailable right now', items: [] }; } })); r.json(out); }));
 // ---- Facebook Page selection
-app.get('/api/integrations/facebook/pages', need, A(async (q, r) => r.json(await I.facebookPages(q.uid))));
-app.post('/api/integrations/facebook/page', need, A(async (q, r) => { await I.setFacebookPage(q.uid, String(q.body.pageId || '')); cache.clear(); r.json({ ok: true }); }));
+app.get('/api/integrations/facebook/pages', need, A(async (q, r) => r.json(await I.facebookPages(await bizId(q)))));
+app.post('/api/integrations/facebook/page', need, A(async (q, r) => { await I.setFacebookPage(await bizId(q), String(q.body.pageId || '')); cache.clear(); r.json({ ok: true }); }));
 // ---- advertising platforms
 const req = (v: any, m: string) => v || bad(m);
-app.get('/api/marketing/meta/accounts', need, A(async (q, r) => r.json(await I.metaAccounts(q.uid))));
-app.get('/api/marketing/meta/pages', need, A(async (q, r) => r.json(await I.metaPages(q.uid))));
-app.get('/api/marketing/meta/campaigns', need, A(async (q, r) => r.json(await I.metaCampaigns(q.uid, req(q.query.account, 'account is required')))));
-app.get('/api/marketing/meta/insights', need, A(async (q, r) => r.json(await I.metaInsights(q.uid, req(q.query.account, 'account is required')))));
-app.post('/api/marketing/meta/status', need, A(async (q, r) => { if (!['ACTIVE', 'PAUSED'].includes(q.body.status)) bad('Invalid status'); r.json(await I.metaSetStatus(q.uid, req(q.body.id, 'id is required'), q.body.status)); }));
+app.get('/api/marketing/meta/accounts', need, A(async (q, r) => r.json(await I.metaAccounts(await bizId(q)))));
+app.get('/api/marketing/meta/pages', need, A(async (q, r) => r.json(await I.metaPages(await bizId(q)))));
+app.get('/api/marketing/meta/campaigns', need, A(async (q, r) => r.json(await I.metaCampaigns(await bizId(q), req(q.query.account, 'account is required')))));
+app.get('/api/marketing/meta/insights', need, A(async (q, r) => r.json(await I.metaInsights(await bizId(q), req(q.query.account, 'account is required')))));
+app.post('/api/marketing/meta/status', need, A(async (q, r) => { if (!['ACTIVE', 'PAUSED'].includes(q.body.status)) bad('Invalid status'); r.json(await I.metaSetStatus(await bizId(q), req(q.body.id, 'id is required'), q.body.status)); }));
 app.post('/api/marketing/meta/launch', need, A(async (q, r) => { const b = q.body || {};
   if (!b.account || !b.pageId || !String(b.name || '').trim()) bad('Account, Page and campaign name are required');
   if (!/^https:\/\//.test(b.link || '')) bad('Destination link must start with https://'); if (!(+b.dailyBudget > 0)) bad('Enter a daily budget');
   if (!/^[A-Za-z]{2}$/.test(b.country || 'NG')) bad('Country must be a 2-letter code');
-  r.json(await I.metaLaunch(q.uid, { account: b.account, pageId: b.pageId, name: String(b.name).trim().slice(0, 100), link: b.link, message: String(b.message || '').slice(0, 500), headline: String(b.headline || '').slice(0, 40), dailyBudget: +b.dailyBudget, country: String(b.country || 'NG').toUpperCase() })); }));
-app.get('/api/marketing/google/accounts', need, A(async (q, r) => r.json(await I.googleAccounts(q.uid))));
-app.get('/api/marketing/google/report', need, A(async (q, r) => r.json(await I.googleReport(q.uid, req(q.query.customer, 'customer is required')))));
-app.post('/api/marketing/google/status', need, A(async (q, r) => { if (!['ENABLED', 'PAUSED'].includes(q.body.status)) bad('Invalid status'); r.json(await I.googleSetStatus(q.uid, req(q.body.customer, 'customer is required'), req(q.body.campaignId, 'campaignId is required'), q.body.status)); }));
+  r.json(await I.metaLaunch(await bizId(q), { account: b.account, pageId: b.pageId, name: String(b.name).trim().slice(0, 100), link: b.link, message: String(b.message || '').slice(0, 500), headline: String(b.headline || '').slice(0, 40), dailyBudget: +b.dailyBudget, country: String(b.country || 'NG').toUpperCase() })); }));
+app.get('/api/marketing/google/accounts', need, A(async (q, r) => r.json(await I.googleAccounts(await bizId(q)))));
+app.get('/api/marketing/google/report', need, A(async (q, r) => r.json(await I.googleReport(await bizId(q), req(q.query.customer, 'customer is required')))));
+app.post('/api/marketing/google/status', need, A(async (q, r) => { if (!['ENABLED', 'PAUSED'].includes(q.body.status)) bad('Invalid status'); r.json(await I.googleSetStatus(await bizId(q), req(q.body.customer, 'customer is required'), req(q.body.campaignId, 'campaignId is required'), q.body.status)); }));
 app.post('/api/marketing/google/campaigns', need, A(async (q, r) => { const b = q.body || {}; if (!b.customer || !String(b.name || '').trim()) bad('Account and name are required'); if (!(+b.dailyBudget > 0)) bad('Enter a daily budget');
-  r.json(await I.googleCreateCampaign(q.uid, b.customer, { name: String(b.name).trim().slice(0, 100), dailyBudget: +b.dailyBudget })); }));
+  r.json(await I.googleCreateCampaign(await bizId(q), b.customer, { name: String(b.name).trim().slice(0, 100), dailyBudget: +b.dailyBudget })); }));
 // ---- reports and moderation
 app.post('/api/reports', A(async (q, r) => { const { businessId, reason, details = '', contact = '' } = q.body || {};
   if (!['spam', 'fake', 'offensive', 'wrong', 'other'].includes(reason)) bad('Choose a reason');

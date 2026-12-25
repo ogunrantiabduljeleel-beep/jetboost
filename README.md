@@ -18,6 +18,12 @@ Business discovery, social media showcase and ad management for small businesses
 
 The API runs on port 3000 and the Vite client on 5173, which forwards `/api` and `/auth` to the API. On first run in development, 5 demo Nigerian businesses are loaded. Remove them with the **Remove demo data** button on Discover, or `npm run seed:remove -w server`. To make demo businesses open WhatsApp chats with you, set `DEMO_WHATSAPP` in `server/.env` before the first run.
 
+## Password reset email
+Password reset sends an email through any SMTP service. Until you have a domain, a Gmail account works: turn on 2-Step Verification, create an App Password at https://myaccount.google.com/apppasswords, then set `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=465`, `SMTP_USER` (your Gmail), `SMTP_PASS` (the app password) and optionally `MAIL_FROM`. In development without these, the reset link is printed in the server terminal. Gmail suits early testing only (about 500 emails a day); move to a transactional email service on your own domain for launch.
+
+## Platform approvals
+See `APPROVALS.md` for what to prepare and submit for each platform.
+
 ## Using your own domain
 See `DOMAIN_CHECKLIST.md` for the exact steps once you buy one.
 

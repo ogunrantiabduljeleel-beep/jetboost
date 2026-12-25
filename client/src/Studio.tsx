@@ -47,12 +47,12 @@ export default function Studio() {
         <div className="chips">{prods.length ? prods.map(p => <button key={p.id} className="chip" title="Remove" onClick={run(() => api('/business/products/' + p.id, { method: 'DELETE' }))}>{p.name} {p.price} ✕</button>) : <span className="meta">None yet</span>}</div>
         <form className="bar" style={{ marginTop: 10 }} onSubmit={e => { e.preventDefault(); run(async () => { await api('/business/products', { method: 'POST', body: { name: pn, price: pp } }); setPn(''); setPp(''); })(); }}>
           <input placeholder="Name" required value={pn} onChange={e => setPn(e.target.value)} /><input placeholder="Price" value={pp} onChange={e => setPp(e.target.value)} /><button className="btn alt">Add</button></form></>}
-      <h2 style={{ marginTop: 24 }}>Connected accounts</h2><p className="meta">Social accounts belong to your login and are shown on all your businesses.</p>
+      <h2 style={{ marginTop: 24 }}>Connected accounts</h2><p className="meta">Accounts you connect here belong to this business only. Each business connects its own.</p>
       <div className="grid" style={{ gridTemplateColumns: '1fr' }}>{ints.map(i => <div className="card" key={i.id}><b>{i.label}</b>
-        <div className="meta">{i.connected ? 'Connected' : i.configured ? 'Not connected' : 'Add credentials to server/.env first'}</div>
+        <div className="meta">{i.connected ? (i.configured ? 'Connected' : 'Connected, but not usable until this platform is fully set up') : i.configured ? 'Not connected' : me.isAdmin ? 'Not set up yet. Add its keys in Render under Environment.' : 'Coming soon'}</div>
         {i.id === 'facebook' && fb?.pages?.length > 0 && <><label>Page to show</label><select className="full" value={fb.selected ?? ''} onChange={e => run(() => api('/integrations/facebook/page', { method: 'POST', body: { pageId: e.target.value } }), 'Page updated')()}>{fb.pages.map((p: any) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></>}
         {i.connected ? <div className="row"><button className="btn alt" onClick={run(() => api('/integrations/' + i.id, { method: 'DELETE' }))}>Disconnect</button></div>
-          : i.configured ? <div className="row"><a className="btn" href={`/auth/${i.id}/start`}>Connect</a></div> : null}</div>)}</div></section>
+          : i.configured ? <div className="row">{b ? <a className="btn" href={`/auth/${i.id}/start?business=${b.id}`}>Connect</a> : <span className="meta">Save the business first</span>}</div> : null}</div>)}</div></section>
       <section id="adform"><h2>{ad.id ? 'Edit ad' : 'Create an ad'}</h2>
         {b ? <><form onSubmit={e => { e.preventDefault(); submitAd(ad.id ? undefined : 'active'); }}>
           <label htmlFor="ah">Headline</label><input id="ah" className="full" maxLength={80} value={ad.headline} onChange={e => setAd({ ...ad, headline: e.target.value })} />
