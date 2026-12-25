@@ -7,7 +7,7 @@ import { prisma } from '../db';
 import { A } from '../lib';
 
 export default function register(app: Express) {
-  const dist = path.join(__dirname, '..', '..', 'client', 'dist');
+  const dist = path.resolve(__dirname, '..', '..', '..', 'client', 'dist');
   app.get('/robots.txt', (q, r) => r.type('text/plain').send(`User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /auth/\nSitemap: ${q.protocol}://${q.get('host')}/sitemap.xml\n`));
   app.get('/sitemap.xml', A(async (q, r) => { const base = `${q.protocol}://${q.get('host')}`, bs = await prisma.business.findMany({ where: { demo: false, hidden: false }, select: { id: true }, orderBy: { id: 'asc' }, take: 5000 });
     r.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${base}/</loc></url>${bs.map(b => `<url><loc>${base}/b/${b.id}</loc></url>`).join('')}</urlset>`); }));
