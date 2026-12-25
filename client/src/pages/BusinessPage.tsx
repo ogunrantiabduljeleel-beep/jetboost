@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { api } from './api'; import { useApp } from './ctx'; import { Logo, Skeleton } from './ui';
+import { api } from '../lib/api'; import { useApp } from '../lib/ctx'; import { Logo, Skeleton } from '../components/ui';
 export default function BusinessPage({ id }: { id: number }) {
   const { me, toast, go, saved, toggleSave } = useApp();
   const [d, setD] = useState<any>(null), [s, setS] = useState<Record<string, any>>({}), [err, setErr] = useState(''), [rep, setRep] = useState(false), [rf, setRf] = useState({ reason: 'spam', details: '', contact: '' });
@@ -19,7 +19,7 @@ export default function BusinessPage({ id }: { id: number }) {
     {d.about && <p className="lead">{d.about}</p>}
     <div className="row" style={{ marginBottom: 8 }}>
       <button className="btn wa" onClick={wa}>WhatsApp</button>
-      <button className="btn alt" aria-pressed={isSaved} onClick={() => me.user ? toggleSave(id) : go('saved')}>{isSaved ? '♥ Saved' : '♡ Save'}</button>
+      <button className="btn alt" aria-pressed={isSaved} onClick={() => { if (me.user) toggleSave(id); else { sessionStorage.setItem('jb_pending_save', String(id)); go('saved'); } }}>{isSaved ? '♥ Saved' : '♡ Save'}</button>
       <button className="btn alt" onClick={share}>Share</button></div>
     <div className="sec"><h2>Products and services</h2></div>
     {d.products.length ? <div className="plist">{d.products.map((p: any) => <div className="prow" key={p.id}><div><b>{p.name}</b>{p.description && <div className="meta">{p.description}</div>}</div><span className="price">{p.price}</span></div>)}</div> : <div className="empty">No products listed yet.</div>}

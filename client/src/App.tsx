@@ -1,16 +1,18 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { api } from './api'; import { Ctx, type Me } from './ctx'; import { Mark } from './ui';
-import Admin from './Admin'; import ResetPassword from './ResetPassword'; import BusinessPage from './BusinessPage'; import Discover from './Discover'; import Saved from './Saved'; import Studio from './Studio'; import Insights from './Insights';
+import { api } from './lib/api'; import { Ctx, type Me } from './lib/ctx'; import { Mark } from './components/ui';
+import Admin from './pages/Admin'; import ResetPassword from './pages/ResetPassword'; import BusinessPage from './pages/BusinessPage'; import Discover from './pages/Discover'; import Saved from './pages/Saved'; import Studio from './pages/Studio'; import Insights from './pages/Insights';
 const VIEWS: Record<string, [string, () => JSX.Element | null]> = { discover: ['Discover', Discover], saved: ['Saved', Saved], studio: ['Vendor studio', Studio], insights: ['Insights', Insights], admin: ['Admin', Admin] };
 const read = () => (location.hash.slice(1) in VIEWS ? location.hash.slice(1) : 'discover');
 export default function App() {
   const [me, setMe] = useState<Me>({ user: null, business: null, businesses: [] }), [view, setView] = useState(read()), [msg, setMsg] = useState(''), [saved, setSaved] = useState<Set<number>>(new Set()), t = useRef(0);
   const toast = useCallback((m: string) => { setMsg(m); clearTimeout(t.current); t.current = window.setTimeout(() => setMsg(''), 2600); }, []);
   const refresh = useCallback(async () => {
-    const m = await api<any>('/me'), list: any[] = m.businesses || [], stored = Number(localStorage.getItem('jb_biz')), cur = list.find(b => b.id === stored) || list[0] || null;
+    const m = await api<any>('/me');
+    if (m.user) { const p = sessionStorage.getItem('jb_pending_save'); if (p) { sessionStorage.removeItem('jb_pending_save'); await api('/favourites/' + p, { method: 'POST' }).then(() => toast('Saved to your favourites')).catch(() => {}); } }
+    const list: any[] = m.businesses || [], stored = Number(localStorage.getItem('jb_biz')), cur = list.find(b => b.id === stored) || list[0] || null;
     if (cur) localStorage.setItem('jb_biz', String(cur.id)); setMe({ user: m.user, businesses: list, business: cur, isAdmin: !!m.isAdmin });
     setSaved(m.user ? new Set((await api<any[]>('/favourites').catch(() => [])).map(b => b.id)) : new Set());
-  }, []);
+  }, [toast]);
   const selectBusiness = useCallback((id: number) => { localStorage.setItem('jb_biz', String(id)); setMe(m => ({ ...m, business: m.businesses.find(b => b.id === id) || m.business })); }, []);
   const go = useCallback((v: string) => { if (location.pathname !== '/') { location.href = '/#' + v; return; } location.hash = v; setView(v); }, []);
   const toggleSave = useCallback(async (id: number) => {

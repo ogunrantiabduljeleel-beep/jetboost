@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { api, CATS } from './api'; import { useApp } from './ctx'; import AuthForm from './AuthForm'; import BizSwitch from './BizSwitch';
+import { api, CATS } from '../lib/api'; import { useApp } from '../lib/ctx'; import AuthForm from '../components/AuthForm'; import BizSwitch from '../components/BizSwitch';
 const fileURL = (f?: File) => new Promise<string>((res, rej) => { if (!f) return res(''); const img = new Image(), u = URL.createObjectURL(f);
   img.onload = () => { const k = Math.min(1, 256 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u); res(c.toDataURL('image/webp', 0.85)); };
   img.onerror = () => rej(new Error('That image could not be read. Try a PNG or JPEG.')); img.src = u; });

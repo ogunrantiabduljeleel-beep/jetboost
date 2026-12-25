@@ -1,0 +1,8 @@
+/* Small stylesheet for the static legal pages (privacy and data deletion). */
+:root{--bg:#f6f2e9;--ink:#141824;--mute:#5d6070;--gold:#9a7527}
+@media(prefers-color-scheme:dark){:root{--bg:#090e1c;--ink:#f1ecde;--mute:#a3a8bd;--gold:#d6b25e}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,"Segoe UI",system-ui,sans-serif}
+main{max-width:720px;margin:0 auto;padding:36px 22px 64px}
+h1,h2{font-family:"Playfair Display",Georgia,serif;letter-spacing:-.01em}
+h1{font-size:clamp(30px,6vw,44px);margin:18px 0 6px}h2{font-size:21px;margin:28px 0 6px}
+.meta{color:var(--mute);font-size:14px}a{color:var(--gold)}

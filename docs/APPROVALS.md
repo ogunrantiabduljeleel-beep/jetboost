@@ -3,7 +3,7 @@
 Each platform reviews apps before real users can connect. Rules change often, so treat this as a preparation guide and read each portal's current requirements before submitting. Everything below is something JetBoost already does or has pages for.
 
 ## Before you submit anywhere (one-time)
-1. **A domain.** Google will not verify an `onrender.com` address, and Meta and TikTok strongly prefer your own domain. Follow `DOMAIN_CHECKLIST.md` first.
+1. **A domain.** Google will not verify an `onrender.com` address, and Meta and TikTok strongly prefer your own domain. Follow `docs/DOMAIN_CHECKLIST.md` first.
 2. **Public pages that already exist in the app:** home page (`/`), privacy policy (`/privacy.html`) and data deletion instructions (`/data-deletion.html`). Reviewers open these. Keep the contact email working.
 3. **A short screen recording (1 to 3 minutes)** of the whole flow, narrated or captioned: sign in to JetBoost, open Vendor studio, click Connect for the platform, approve the permission screen, then show where the data appears on the business page. Every platform below asks for this.
 4. **A test account and test business** with sample content, so reviewers can see real data. Give reviewers login details in the submission form.

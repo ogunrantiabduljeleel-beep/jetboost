@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { api } from './api'; import { useApp } from './ctx'; import AuthForm from './AuthForm';
+import { api } from '../lib/api'; import { useApp } from '../lib/ctx'; import AuthForm from '../components/AuthForm';
 const REASONS: Record<string, string> = { spam: 'Spam or scam', fake: 'Fake or misleading', offensive: 'Offensive', wrong: 'Wrong information', other: 'Other' };
 export default function Admin() {
   const { me, toast } = useApp(); const [reports, setReports] = useState<any[]>([]), [biz, setBiz] = useState<any[]>([]);

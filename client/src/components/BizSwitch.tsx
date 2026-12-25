@@ -1,4 +1,4 @@
-import { useApp } from './ctx';
+import { useApp } from '../lib/ctx';
 export default function BizSwitch({ onAdd }: { onAdd?: () => void }) {
   const { me, selectBusiness } = useApp();
   if (!me.businesses.length) return null;

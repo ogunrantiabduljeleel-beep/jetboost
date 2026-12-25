@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { api, CATS } from './api'; import { useApp } from './ctx'; import Card from './Card'; import { CountUp, Logo, Rotator, Skeleton, useReveal } from './ui';
+import { api, CATS } from '../lib/api'; import { useApp } from '../lib/ctx'; import Card from '../components/Card'; import { CountUp, Logo, Rotator, Skeleton, useReveal } from '../components/ui';
 const qs = (o: Record<string, string>) => new URLSearchParams(Object.entries(o).filter(([, v]) => v)).toString();
 const STEPS = [['Discover', 'Search local businesses by category and city.'], ['Save', 'Keep your favourites in one place and come back to them.'], ['Chat', 'Message vendors directly on WhatsApp to order or ask.']];
 export default function Discover() {

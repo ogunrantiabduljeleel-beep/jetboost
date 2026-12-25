@@ -99,7 +99,7 @@ model Connection {
   accountId    String    @default("")
   meta         Json?
 
-  @@unique([businessId, provider])
+  @@index([businessId, provider])
 }
 
 model Setting {

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { api } from './api'; import { useApp } from './ctx'; import AuthForm from './AuthForm'; import { CountUp } from './ui'; import BizSwitch from './BizSwitch';
+import { api } from '../lib/api'; import { useApp } from '../lib/ctx'; import AuthForm from '../components/AuthForm'; import { CountUp } from '../components/ui'; import BizSwitch from '../components/BizSwitch';
 const Table = ({ head, rows }: { head: string[]; rows: any[][] }) => <table><thead><tr>{head.map(h => <th key={h}>{h}</th>)}</tr></thead><tbody>{rows.length ? rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j}>{c}</td>)}</tr>) : <tr><td colSpan={head.length} className="meta">Nothing to show.</td></tr>}</tbody></table>;
 function Trend({ daily }: { daily: any[] }) {
   const mx = Math.max(1, ...daily.map(x => x.impressions));

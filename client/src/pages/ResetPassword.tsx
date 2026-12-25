@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { api } from './api'; import { useApp } from './ctx';
+import { api } from '../lib/api'; import { useApp } from '../lib/ctx';
 export default function ResetPassword({ token }: { token: string }) {
   const { refresh, toast, go } = useApp(); const [pw, setPw] = useState(''), [pw2, setPw2] = useState('');
   const submit = async (e: FormEvent) => { e.preventDefault(); if (pw !== pw2) { toast('The two passwords do not match'); return; }

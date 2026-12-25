@@ -22,7 +22,7 @@ const calls:any[]=[];const R=(b:any)=>({ok:true,status:200,text:async()=>JSON.st
  return {ok:false,status:404,text:async()=>'unstubbed '+u}};
 const ok=(m:string)=>console.log('ok  ',m);
 (async()=>{
- const T=await setupTestDb('test_int');const db=T.prisma;const I=await import('../src/integrations');const u=await db.user.create({data:{email:'a@b.co',pass:'x'}});const U=u.id,B=(await db.business.create({data:{userId:U,name:'Test',category:'Fashion',city:'Lagos'}})).id,B2=(await db.business.create({data:{userId:U,name:'Other',category:'Food',city:'Abuja'}})).id;
+ const T=await setupTestDb('test_int');const db=T.prisma;const I=await import('../src/platforms');const u=await db.user.create({data:{email:'a@b.co',pass:'x'}});const U=u.id,B=(await db.business.create({data:{userId:U,name:'Test',category:'Fashion',city:'Lagos'}})).id,B2=(await db.business.create({data:{userId:U,name:'Other',category:'Food',city:'Abuja'}})).id;
  // encryption at rest
  await I.save(U,B,'youtube',{access_token:'plain-token',expires_in:5000});
  const raw=(await db.connection.findFirst({where:{provider:'youtube'}}))!.accessToken;

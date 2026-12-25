@@ -1,5 +1,5 @@
 import { useState, type CSSProperties, type PointerEvent } from 'react';
-import { api } from './api'; import { useApp } from './ctx'; import { Logo } from './ui';
+import { api } from '../lib/api'; import { useApp } from '../lib/ctx'; import { Logo } from './ui';
 export default function Card({ b, ad, i = 0 }: { b: any; ad?: any; i?: number }) {
   const { me, toast, go, saved, toggleSave } = useApp();
   const [open, setOpen] = useState(false), [detail, setDetail] = useState<any>(null), isSaved = saved.has(b.id);
@@ -29,7 +29,7 @@ export default function Card({ b, ad, i = 0 }: { b: any; ad?: any; i?: number })
       </div>}
       <div className="row">
         <button className="btn alt" onClick={view}>{open ? 'Hide' : 'View'}</button>
-        <button className="btn alt" aria-pressed={isSaved} onClick={() => me.user ? toggleSave(b.id) : go('saved')}>{isSaved ? '♥ Saved' : '♡ Save'}</button>
+        <button className="btn alt" aria-pressed={isSaved} onClick={() => { if (me.user) toggleSave(b.id); else { sessionStorage.setItem('jb_pending_save', String(b.id)); go('saved'); } }}>{isSaved ? '♥ Saved' : '♡ Save'}</button>
         <button className="btn wa" onClick={wa}>WhatsApp</button>
       </div>
     </article>);

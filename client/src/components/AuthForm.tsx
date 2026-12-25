@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { api } from './api'; import { useApp } from './ctx';
+import { api } from '../lib/api'; import { useApp } from '../lib/ctx';
 export default function AuthForm({ msg }: { msg: string }) {
   const { refresh, toast } = useApp(); const [email, setEmail] = useState(''), [password, setPassword] = useState(''), [forgot, setForgot] = useState(false), [sent, setSent] = useState(false);
   const go = async (kind: 'login' | 'register') => { try { await api('/auth/' + kind, { method: 'POST', body: { email, password } }); await refresh(); } catch (e: any) { toast(e.message); } };
